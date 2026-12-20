@@ -87,7 +87,7 @@ export default function ProfilePage({
         <div className="profile-grid">
           <div>
             <span>{t.language}</span>
-            <strong>{telegramUser?.language_code || t.unavailable}</strong>
+            <strong>{lang === "fa" ? "فارسی" : "English"}</strong>
           </div>
           <div>
             <span>{t.profile}</span>
