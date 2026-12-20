@@ -27,9 +27,23 @@ body #root {padding:0; border:0; text-align:start; background:none}
   display:flex;align-items:center;justify-content:space-between;gap:8px;
 }
 .app .mp-mast {padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:18px}
-.mp-mast strong {font:850 clamp(18px,5vw,23px)/1 Arial,sans-serif;letter-spacing:-.9px;gap:0}
-.mp-mast strong svg {margin-right:6px;color:var(--gold);width:32px}
-.mp-mast strong span {color:var(--gold)}
+.mp-mast .mp-wordmark {
+  display:inline-flex;align-items:center;gap:6px;flex:none;
+  font:800 clamp(18px,5.4vw,23px)/1.2 "Vazirmatn Variable",Arial,sans-serif;
+  letter-spacing:-.7px;white-space:nowrap;direction:ltr;unicode-bidi:isolate;
+}
+.mp-wordmark svg {width:1.45em;height:1.45em;color:var(--gold);flex:none}
+.mp-wordmark>span,.mp-wordmark>span>span {font:inherit;letter-spacing:inherit;vertical-align:baseline}
+.mp-wordmark>span>span {color:var(--gold)}
+.app .live-page-header .mp-live-filter {
+  margin-inline-start:auto;border:1px solid var(--border);border-radius:16px;
+  min-height:44px;padding:0 12px;color:var(--muted);background:var(--card);font:700 13px var(--font-ui)
+}
+.app .live-page-header .mp-live-filter[aria-pressed=true] {background:#421d30;color:#ffacb9;border-color:#913950}
+@media(max-width:350px){
+  .mp-mast .mp-wordmark {font-size:17px;gap:4px}
+  .app .live-page-header h1 {font-size:18px}
+}
 .mp-mast>div {gap:0}
 .app .mp-mast button,.app .mp-dialog header button {justify-content:center;min-width:44px;color:#dbe5f6;font-weight:700;font-size:13px}
 .mp-mast .ui-icon,.mp-dialog header .ui-icon {width:22px;height:22px}
@@ -139,7 +153,7 @@ body:has(dialog[open]) {overflow:hidden}
   .app .mp-switch button,.app .mp-side button.mp-name {font-size:12px}
   .mp-line {grid-template-columns:minmax(0,1fr) 68px;gap:0 6px;padding:6px 9px}
   .mp-side {gap:4px}
-  .mp-mast strong svg {width:26px;margin-right:3px}
+
   .app .mp-mast button {min-width:42px}
   .app button.mp-feature {padding:11px}
 }
