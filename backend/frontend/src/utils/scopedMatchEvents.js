@@ -1,3 +1,4 @@
+import { isLiveMatch } from "./matches.js";
 import {
   canShowEvents,
 } from "./matches.js";
@@ -24,6 +25,8 @@ export function matchEventIdentity(match) {
 }
 
 export function createScopedMatchEventController(fetchEvents) {
+  const signature = (m) => JSON.stringify([m.status, m.home_score, m.away_score, m.live_phase]);
+  let selectedMatch;
   let activeRequest = null;
   let requestVersion = 0;
   let snapshot = { selectedIdentityKey: "", statesByIdentity: {} };
@@ -79,12 +82,21 @@ export function createScopedMatchEventController(fetchEvents) {
         publish({ ...snapshot, selectedIdentityKey: "" });
       }
     },
-    toggle(match) {
+    refresh(matches, force = false) {
+      if (!snapshot.selectedIdentityKey || activeRequest) return;
+      const match = matches?.find(m => competitionEventIdentityKey(matchEventIdentity(m)) === snapshot.selectedIdentityKey) || selectedMatch;
+      if (!match) return;
+      const state = snapshot.statesByIdentity[snapshot.selectedIdentityKey];
+      if (state?.signature !== signature(match) || (isLiveMatch(match) && (force || Date.now() - state?.updated > 14000))) {
+        return controller.toggle(match, true);
+      }
+    },
+    toggle(match, refresh = false) {
       const identity = matchEventIdentity(match);
       const identityKey = competitionEventIdentityKey(identity);
       if (!identityKey || !canShowEvents(match)) return Promise.resolve();
 
-      if (snapshot.selectedIdentityKey === identityKey) {
+      if (!refresh && snapshot.selectedIdentityKey === identityKey) {
         stopActiveRequest();
         publish({ ...snapshot, selectedIdentityKey: "" });
         return Promise.resolve();
@@ -92,8 +104,9 @@ export function createScopedMatchEventController(fetchEvents) {
 
       stopActiveRequest();
       publish({ ...snapshot, selectedIdentityKey: identityKey });
+      selectedMatch = match;
       const cachedState = snapshot.statesByIdentity[identityKey];
-      if (cachedState?.loaded) return Promise.resolve();
+      if (!refresh && cachedState?.loaded && cachedState.signature === signature(match) && (!isLiveMatch(match) || Date.now() - cachedState.updated < 15000)) return Promise.resolve();
 
       const requestController = new AbortController();
       const version = requestVersion + 1;
@@ -107,6 +120,7 @@ export function createScopedMatchEventController(fetchEvents) {
         unavailable: false,
       });
 
+      const timeout = setTimeout(()=>requestController.abort(),14000);
       return Promise.resolve().then(() => fetchEvents(
         identity.competition_key,
         identity.season_key,
@@ -128,27 +142,29 @@ export function createScopedMatchEventController(fetchEvents) {
           || (Array.isArray(payload?.warnings) && payload.warnings.length > 0),
         );
         updateEventState(identityKey, {
-          events,
+          events: sourceUnavailable && cachedState?.events?.length ? cachedState.events : events,
+          signature: signature(match), updated: Date.now(),
           failed: false,
           loaded: !sourceUnavailable,
           loading: false,
           unavailable: sourceUnavailable,
         });
       }).catch((error) => {
-        if (error.name === "AbortError") return;
+        if (error.name === "AbortError" && !requestController.signal.aborted) return;
         if (!isCurrentEventRequest(activeRequest, identityKey, version)) return;
         const failureKind = eventRequestFailureKind(error.status);
         console.error("Failed to load daily match events", {
           status: Number(error.status) || 0,
         });
         updateEventState(identityKey, {
-          events: [],
+          events: cachedState?.events || [],
           failed: failureKind === "failed",
           loaded: false,
           loading: false,
           unavailable: failureKind === "unavailable",
         });
       }).finally(() => {
+        clearTimeout(timeout);
         if (isCurrentEventRequest(activeRequest, identityKey, version)) {
           activeRequest = null;
         }

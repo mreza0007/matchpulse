@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { ExploreContext } from "../utils/explore.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchCompetitionGroups,
@@ -194,6 +196,7 @@ function ActiveCompetitionPage({
   t,
   telegramId,
 }) {
+  const actions=useContext(ExploreContext);
   const canAddFavorites = supportsNewCompetitionAction(
     competition, "supports_favorites",
   );
@@ -572,7 +575,7 @@ function ActiveCompetitionPage({
         },
       }));
     }
-    if (cachedState?.loaded) return;
+    if (cachedState?.loaded && !isLiveMatch(match)) return;
 
     const controller = new AbortController();
     const version = eventRequestVersionRef.current + 1;
@@ -882,7 +885,7 @@ function ActiveCompetitionPage({
                 logoUrl={team.logo || team.logo_url || ""}
                 teamName={team.name_en || team.team_name || ""}
               />
-              <strong>{teamName(team, lang)}</strong>
+              <button className="mp-team-link" disabled={!actions || !team.id} onClick={()=>actions.team(competition.competition_key,team.id,teamName(team,lang),team.logo,competition.season_key)}>{teamName(team, lang)}</button>
               {showFavoriteAction && (
                 <button
                   aria-label={`${isFavorite ? t.removeFavorite : t.addFavorite}: ${teamName(team, lang)}`}

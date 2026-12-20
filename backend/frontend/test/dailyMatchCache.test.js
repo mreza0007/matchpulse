@@ -248,10 +248,20 @@ test("Home and Live use the single shared hook and never request seasons or rese
   assert.match(home, /tomorrow.loading && !tomorrow.hasPayload/);
   assert.match(live, /useDailyMatches\(dates\[selectedDay\]\)/);
   assert.match(live, /result.loading && !result.hasPayload/);
-  assert.match(live, /onClick=\{retry\}/);
+  assert.match(live, /DayStatus result=\{result\}/);
+  assert.match(source("../src/components/matches/Pitch.jsx"), /onClick=\{result.retry\}/);
   assert.match(hook, /const dailyMatches = createDailyMatchCache/);
   assert.match(hook, /useSyncExternalStore\(subscribe, getSnapshot\)/);
-  assert.match(hook, /fetchMatchesByDate\(date\)/);
+  assert.match(hook, /fetchMatchesByDate\(date, \{ signal: cancel.signal \}\)/);
   assert.match(hook, /force: true/);
-  assert.doesNotMatch(hook, /new AbortController|fetchCompetition|fetchWorldCup|30000/);
+  assert.doesNotMatch(hook, /fetchCompetition|fetchWorldCup|30000/);
+});
+
+test("invalid nested provider data preserves a valid matchday",async()=>{
+  let count=0;
+  const cache=createDailyMatchCache({fetchPayload:date=>count++?{date,groups:[null],errors:[]}:payload(date)});
+  await cache.load(TODAY);
+  await cache.load(TODAY,{force:true});
+  assert.equal(cache.getSnapshot(TODAY).failed,true);
+  assert.equal(cache.getSnapshot(TODAY).groups[0].matches[0].id,TODAY);
 });

@@ -28,6 +28,7 @@ function FavoriteGroup({ favorites, isPending, lang, onRemove, t }) {
 }
 
 export default function ProfilePage({
+  personal,
   canRemoveReminders,
   favoriteMeta,
   favoritePendingKeys,
@@ -82,18 +83,15 @@ export default function ProfilePage({
           </div>
         </div>
 
+        {personal}
         <div className="profile-grid">
-          <div>
-            <span>{t.username}</span>
-            <strong>{telegramUser ? profileUsername : t.unavailable}</strong>
-          </div>
           <div>
             <span>{t.language}</span>
             <strong>{telegramUser?.language_code || t.unavailable}</strong>
           </div>
           <div>
             <span>{t.profile}</span>
-            <strong>{telegramUser ? (isUserSaved ? `✅ ${t.saved}` : `⏳ ${t.notSaved}`) : t.unavailable}</strong>
+            <strong>{telegramUser ? (isUserSaved ? t.saved : t.notSaved) : t.unavailable}</strong>
           </div>
         </div>
 

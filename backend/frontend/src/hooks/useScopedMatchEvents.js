@@ -8,5 +8,14 @@ export function useScopedMatchEvents() {
   ));
   useEffect(() => () => controller.dispose(), [controller]);
   useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) void controller.refresh(null, true); };
+    const timer = setInterval(refresh, 20000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [controller]);
   return controller;
 }

@@ -1,7 +1,10 @@
+import { useContext } from "react";
+import { ExploreContext } from "../../utils/explore.js";
 import TeamFlag from "../teams/TeamFlag.jsx";
 import { favoriteCompetitionName, favoriteDisplayName } from "../../utils/favorites.js";
 
 export default function FavoriteTeamItem({ favorite, isRemoving, lang, onRemove, t }) {
+  const actions = useContext(ExploreContext);
   const name = favoriteDisplayName(favorite, lang);
   const displayName = favorite.resolved === false || !name ? t.favoriteUnavailableTeam : name;
   const competitionName = favoriteCompetitionName(favorite, lang) || t.unavailable;
@@ -14,7 +17,7 @@ export default function FavoriteTeamItem({ favorite, isRemoving, lang, onRemove,
         <TeamFlag flagEmoji={flag} logoUrl={logo} teamName={name} />
       </div>
       <div className="profile-favorite-text">
-        <strong><bdi>{displayName}</bdi></strong>
+        <button className="mp-team-link" disabled={!actions || favorite.resolved === false} onClick={()=>actions.team(favorite.competition_key,favorite.team_id,name,logo)}><strong><bdi>{displayName}</bdi></strong></button>
         <small><bdi>{competitionName}</bdi></small>
         {favorite.resolved === false && <small>{t.favoriteUnresolvedHint}</small>}
       </div>

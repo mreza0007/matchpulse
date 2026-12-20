@@ -1,4 +1,5 @@
-import { memo } from "react";
+import { ExploreContext } from "../../utils/explore.js";
+import { memo, useContext } from "react";
 import { favoriteControl, favoriteMatchTeam } from "../../utils/favorites.js";
 import UiIcon from "../layout/UiIcon.jsx";
 import EventRow from "./EventRow.jsx";
@@ -64,6 +65,7 @@ function MatchCard({
   showEvents = true,
   showStatusSummary = false,
 }) {
+  const actions = useContext(ExploreContext);
   const matchStatus = getMatchStatus(match, lang, t);
   const isLive = matchStatus.key === "live";
   const isPostponed = matchStatus.key === "postponed";
@@ -170,6 +172,7 @@ function MatchCard({
         <PenaltySummary match={match} lang={lang} />
       </div>
 
+      {actions && match.competition_key && match.season_key && <button className="mp-team-link" onClick={()=>actions.openMatch(match)}>{lang==="fa"?"مرکز مسابقه":"Match centre"} ‹</button>}
       {hasMatchMetadata && <div className="match-meta-grid">
         {showTimeMetadata && <span><UiIcon name="clock" /> {matchDateTime.time}</span>}
         {match.group && (

@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
+from signed_test_client import TestClient
 
 import competition_data_service
 import competition_service

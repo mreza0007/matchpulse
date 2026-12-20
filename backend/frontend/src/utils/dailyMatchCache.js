@@ -47,9 +47,11 @@ export function createDailyMatchCache({ fetchPayload, now = Date.now, ttlMs = 10
       if (!force && entry.timestamp !== null && now() - entry.timestamp < ttlMs) {
         return forConsumer(Promise.resolve(entry.state), signal);
       }
-      publish(entry, { ...entry.state, failed: false, loading: true });
+      publish(entry, { ...entry.state, loading: true });
       entry.pending = Promise.resolve().then(() => fetchPayload(date)).then((payload) => {
-        if (payload?.date !== date || !Array.isArray(payload.groups) || !Array.isArray(payload.errors)) {
+        if (payload?.date !== date || !Array.isArray(payload.groups) || !Array.isArray(payload.errors)
+            || payload.groups.some(group => !group?.competition?.key || !Array.isArray(group.matches)
+              || group.matches.some(match => !match?.id))) {
           throw new Error("Invalid daily response");
         }
         if (payload.errors.length) {
@@ -61,7 +63,7 @@ export function createDailyMatchCache({ fetchPayload, now = Date.now, ttlMs = 10
           return entry.state;
         }
         entry.timestamp = now();
-        publish(entry, { date, groups: payload.groups, errors: [], failed: false, loading: false, hasPayload: true });
+        publish(entry, { date, updated: entry.timestamp, groups: payload.groups, errors: [], failed: false, loading: false, hasPayload: true });
         return entry.state;
       }).catch(() => {
         publish(entry, { ...entry.state, failed: true, loading: false });

@@ -213,6 +213,7 @@ export function isLivePenaltyShootout(match) {
 
 export function getLiveDisplayBadge(match, lang, t) {
   if (isLivePenaltyShootout(match)) return getPenaltyShootoutLabel(lang);
+  if (match.live_phase === "halftime") return t.halfTime;
 
   const normalizedDisplay = lang === "en"
     ? match?.live_display_en || match?.live_display

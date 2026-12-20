@@ -53,6 +53,10 @@ def poll_source(source, *, path=None, fetcher=fetch_feed, now=None):
                 conn.rollback()
                 return "superseded"
             save_articles(conn, source, articles, stamp)
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE name='pulse_baseline'").fetchone():
+                conn.execute("""INSERT INTO pulse_baseline VALUES (?,?,?) ON CONFLICT(source)
+                    DO UPDATE SET config=excluded.config,stamp=excluded.stamp WHERE config<>excluded.config""",
+                    (source.source_key,source.fingerprint(),stamp))
             conn.execute("""UPDATE news_source_state SET etag=COALESCE(?,etag),last_modified=COALESCE(?,last_modified),
                 failure_count=0,next_attempt_at=?,last_success_at=?,last_error_code=NULL,lease_until=NULL,lease_token=NULL
                 WHERE source_key=?""", (response.etag, response.last_modified,

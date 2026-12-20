@@ -72,6 +72,8 @@ def init_db():
     ensure_live_notification_tables(conn)
 
     prediction_schema = ensure_prediction_v2_schema(conn)
+    from pulse_service import ensure_tables
+    ensure_tables(conn)
 
     conn.commit()
     conn.close()
