@@ -3,9 +3,14 @@ import UiIcon from "./UiIcon.jsx";
 export default function AppHeader({ telegramUser, onProfileOpen, onSearch, onToggleLanguage, langButton, lang }) {
   const fa = lang === "fa";
   return <header className="mp-mast" dir="ltr">
-    <strong><svg viewBox="0 0 42 32" width="38" height="32" aria-hidden="true">
-      <path d="M1 22h7L16 4h6l1 14 8-14h10L29 29h-6l8-16-9 16h-5l-1-14-6 13H1z" fill="currentColor"/>
-    </svg>Match<span>Pulse</span></strong>
+    <strong className="mp-wordmark" dir="ltr">
+      <svg viewBox="0 0 34 34" aria-hidden="true">
+        <path fill="currentColor" d="M17 1 32 6v10c0 8-7 14-15 17C9 30 2 24 2 16V6z"/>
+        <path fill="none" stroke="#092237" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"
+          d="M6 18h4l4-9 4 15 4-11 2 5h4"/>
+      </svg>
+      <span>Match<span>Pulse</span></span>
+    </strong>
     <div>
       <button type="button" onClick={onToggleLanguage}>{langButton}</button>
       <button type="button" onClick={onSearch} aria-label={fa ? "جست‌وجو" : "Search"}><UiIcon name="search"/></button>
