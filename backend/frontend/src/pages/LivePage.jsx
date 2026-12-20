@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { isLiveMatch } from "../utils/matches.js";
+import { useEffect, useMemo, useState } from "react";
 import { useCompetitionMetadata } from "../hooks/useCompetitionMetadata.js";
 import { useDailyMatches, useTehranCalendarDates } from "../hooks/useDailyMatches.js";
 import { useScopedMatchEvents } from "../hooks/useScopedMatchEvents.js";
@@ -24,7 +25,14 @@ export default function LivePage({ lang, t, favoriteProps }) {
   const competitions = useCompetitionMetadata();
   const dates = useTehranCalendarDates();
   const [selectedDay, setSelectedDay] = useState("today");
-  const result = useDailyMatches(dates[selectedDay]);
+  const [liveOnly, setLiveOnly] = useState(true);
+  const daily = useDailyMatches(dates[selectedDay]);
+  const filtered = liveOnly && selectedDay === "today";
+  const groups = useMemo(() => filtered ? daily.groups.map(group => ({
+      ...group, matches: group.matches.filter(isLiveMatch)
+    })).filter(group => group.matches.length) : daily.groups, [daily.groups, filtered]);
+  const result = { ...daily, groups };
+  const fa = lang === "fa";
 
   const matchEvents = useScopedMatchEvents();
 
@@ -34,23 +42,29 @@ export default function LivePage({ lang, t, favoriteProps }) {
     { key: "today", label: t.today },
     { key: "tomorrow", label: t.tomorrow },
   ];
-  const emptyMessage = {
+  const emptyMessage = filtered ? (fa ? "در حال حاضر مسابقه‌ای زنده نیست." : "No matches are live right now.") : {
     yesterday: t.liveYesterdayEmpty,
     today: t.liveTodayEmpty,
     tomorrow: t.liveTomorrowEmpty,
   }[selectedDay];
   const hasGroups = result.groups.length > 0;
   const selectDay = (day) => {
-    if (day === selectedDay) return;
+    if (day === selectedDay && !filtered) return;
     matchEvents.resetSelection();
+    setLiveOnly(false);
     setSelectedDay(day);
   };
 
   return (
     <section className="live-page">
       <header className="live-page-header">
-        <span className="live-page-indicator" aria-hidden="true" />
-        <h1>{t.liveMatches}</h1>
+        <h1>{filtered ? t.liveMatches : (fa ? "برنامه و نتایج" : "Fixtures & results")}</h1>
+        <button type="button" className="mp-live-filter" aria-pressed={filtered}
+          onClick={() => {
+            matchEvents.resetSelection();
+            setSelectedDay("today");
+            setLiveOnly(!filtered);
+          }}>{fa ? "فقط زنده" : "Live only"}</button>
       </header>
       <div className="live-date-selector" aria-label={t.liveMatches} role="tablist">
         {dayOptions.map((option) => (
