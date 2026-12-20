@@ -265,3 +265,20 @@ test("invalid nested provider data preserves a valid matchday",async()=>{
   assert.equal(cache.getSnapshot(TODAY).failed,true);
   assert.equal(cache.getSnapshot(TODAY).groups[0].matches[0].id,TODAY);
 });
+
+test("cached schedule replaces successful empty or live snapshots but stays marked degraded", async () => {
+  for (const first of [{date:TODAY, groups:[], errors:[]}, payload(TODAY,"old-live")]) {
+    const cached = payload(TODAY,"cached-fixture");
+    cached.groups[0].matches[0].warnings = ["cached_schedule_unverified"];
+    cached.errors = [{code:"provider_failure"}];
+    const responses = [first, cached, payload(TODAY,"recovered")];
+    const cache = createDailyMatchCache({fetchPayload:()=>responses.shift()});
+    await cache.load(TODAY);
+    const degraded = await cache.load(TODAY,{force:true});
+    assert.equal(degraded.failed,true);
+    assert.equal(degraded.groups[0].matches[0].id,"cached-fixture");
+    const recovered = await cache.load(TODAY,{force:true});
+    assert.equal(recovered.failed,false);
+    assert.equal(recovered.groups[0].matches[0].id,"recovered");
+  }
+});

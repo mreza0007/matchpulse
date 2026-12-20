@@ -79,6 +79,25 @@ class AggregateMatchRouteTests(unittest.TestCase):
         self.assertNotIn("private", str(result))
         self.assertNotIn("secret", str(result))
 
+    def test_cached_schedule_preserves_degraded_status_without_live_or_result(self):
+        group = daily_group()
+        group["matches"][0].update({
+            "status": "pending_result", "home_score": None, "away_score": None,
+            "warnings": ["cached_schedule_unverified"],
+        })
+        result = self.request_daily(daily_payload([group], [{
+            "competition_key": "premier_league", "season_key": "2026-2027",
+            "code": "cached_schedule",
+        }]))
+        match = result["groups"][0]["matches"][0]
+        self.assertEqual(match["status"], "pending_result")
+        self.assertFalse(match["is_live"])
+        self.assertFalse(match["is_finished"])
+        self.assertEqual(match["score"], {"home": None, "away": None})
+        self.assertIsNone(match["result"])
+        self.assertIn("cached_schedule_unverified", match["warnings"])
+        self.assertEqual(result["errors"][0]["code"], "provider_failure")
+
     def test_empty_success(self):
         self.assertEqual(self.request_daily(daily_payload([])), {"date": DATE, "groups": [], "errors": []})
 

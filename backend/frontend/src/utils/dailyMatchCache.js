@@ -55,9 +55,13 @@ export function createDailyMatchCache({ fetchPayload, now = Date.now, ttlMs = 10
           throw new Error("Invalid daily response");
         }
         if (payload.errors.length) {
-          // A degraded response must never overwrite the last successful snapshot.
+          // Prefer explicitly unverified schedule data to stale live scores.
+          const cachedSchedule = payload.groups.some(group => group.matches.some(
+            match => match.warnings?.includes("cached_schedule_unverified")
+          ));
+          const usePartial = entry.timestamp === null || cachedSchedule || !entry.state.groups.length;
           publish(entry, {
-            ...(entry.timestamp === null ? { ...emptyState(date), groups: payload.groups, hasPayload: true } : entry.state),
+            ...(usePartial ? { ...entry.state, groups: payload.groups, hasPayload: true } : entry.state),
             errors: payload.errors, failed: true, loading: false,
           });
           return entry.state;

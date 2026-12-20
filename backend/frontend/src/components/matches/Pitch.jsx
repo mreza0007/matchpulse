@@ -65,6 +65,7 @@ export function Spotlight({ match, lang, t, openMatch, league, detail }) {
   const status = getMatchStatus(match,lang,t);
   const date = formatTehranMatchDateTime(match,lang);
   const upcoming = status.key === "upcoming";
+  const cached = match.warnings?.includes("cached_schedule_unverified");
   const live = status.key === "live";
   function team(side) {
     const name = getLocalizedTeamName(match,side,lang);
@@ -72,7 +73,7 @@ export function Spotlight({ match, lang, t, openMatch, league, detail }) {
   }
   return <button type="button" className="mp-feature" onClick={()=>openMatch(match)}>
     <span className="mp-feature-top">
-      <span className={live?"mp-onair":"mp-next"}>{live?(fa?"زنده":"LIVE"):upcoming?(fa?"پیش رو":"NEXT"):t.statusFinished}</span>
+      <span className={live?"mp-onair":"mp-next"}>{cached?(fa?"برنامه ذخیره‌شده":"CACHED FIXTURE"):live?(fa?"زنده":"LIVE"):upcoming?(fa?"پیش رو":"NEXT"):t.statusFinished}</span>
       <span>{league}</span><UiIcon name="arrow"/>
     </span>
     <span className="mp-board" dir="ltr">
@@ -88,11 +89,17 @@ export function Spotlight({ match, lang, t, openMatch, league, detail }) {
 export function DayStatus({ result, lang, t, empty, children }) {
   const fa = lang === "fa";
   const failed = result.failed || result.errors.length > 0;
-  if (!failed && (result.loading || result.groups.length)) return children;
-  return <>{children}<div className="mp-message" role="status">
-    <strong>{failed ? (result.groups.length ? t.homePartialWarning : t.liveLoadError) : empty}</strong>
+  const cached = result.groups.some(group => group.matches.some(
+    match => match.warnings?.includes("cached_schedule_unverified")
+  ));
+  if (!failed && (result.groups.length || (result.loading && !result.hasPayload))) return children;
+  const message = cached ? (fa ? "برنامه ذخیره‌شده؛ دریافت وضعیت زنده و نتایج فعلاً ممکن نیست." :
+    "Cached schedule; live status and results are currently unavailable.") :
+    failed ? (result.groups.length ? t.homePartialWarning : t.liveLoadError) : empty;
+  return <><div className="mp-message" role="status">
+    <strong>{message}</strong>
     {failed && result.updated != null && <small>{fa?"آخرین دریافت موفق ":"Last successful update "}
       {new Date(result.updated).toLocaleTimeString(fa?"fa":"en",{timeZone:"Asia/Tehran",hour:"2-digit",minute:"2-digit"})}</small>}
     {failed && <button type="button" disabled={result.loading} onClick={result.retry}><UiIcon name="refresh"/>{t.retry}</button>}
-  </div></>;
+  </div>{children}</>;
 }
