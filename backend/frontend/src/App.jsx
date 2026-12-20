@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import "@fontsource-variable/vazirmatn";
 import "./App.css";
+import Explore from "./pages/Explore.jsx";
+import Personal from "./pages/Personal.jsx";
+import { ExploreContext } from "./utils/explore.js";
+import "./pulse.css";
 import { useTransientFeedback } from "./hooks/useTransientFeedback.js";
 import { favoriteDisplayName } from "./utils/favorites.js";
 import { COMPETITIONS } from "./config/competitions.js";
@@ -99,8 +104,16 @@ function favoriteFailureStatus(status) {
 
 function App() {
   const initialTelegramUser = window.Telegram?.WebApp?.initDataUnsafe?.user || null;
-  const [lang, setLang] = useState("fa");
-  const [initialCompetitionKey] = useState(() => competitionNavigationKey(window.location));
+  const [lang, setLang] = useState(() => {
+    try { return localStorage.getItem("mp-lang")==="en" ? "en" : "fa"; }
+    catch { return "fa"; }
+  });
+  useEffect(()=>{
+    document.documentElement.lang=lang;
+    document.documentElement.dir=lang==="fa"?"rtl":"ltr";
+    try { localStorage.setItem("mp-lang",lang); } catch { /* Optional in private WebViews. */ }
+  },[lang]);
+  const [initialCompetitionKey, setInitialCompetitionKey] = useState(() => competitionNavigationKey(window.location));
   const [activeTab, setActiveTab] = useState(initialCompetitionKey ? "competitions" : "home");
   const [selectedCompetitionKey, setSelectedCompetitionKey] = useState("worldcup2026");
   const [telegramUser] = useState(initialTelegramUser);
@@ -495,6 +508,7 @@ function App() {
     if (activeTab !== "profile" || !telegramId) return undefined;
     let cancelled = false;
     const refresh = async () => {
+      if (document.hidden) return;
       const version = ++reminderLoadVersion.current;
       const mutation = reminderMutationVersion.current;
       try {
@@ -511,7 +525,8 @@ function App() {
     };
     refresh();
     const timer = setInterval(refresh, 60000);
-    return () => { cancelled = true; clearInterval(timer); };
+    document.addEventListener("visibilitychange",refresh);
+    return () => { cancelled = true; clearInterval(timer); document.removeEventListener("visibilitychange",refresh); };
   }, [activeTab, telegramId, t.reminderProviderError]);
 
   useEffect(() => {
@@ -1042,11 +1057,50 @@ function App() {
     );
   };
 
+  const [trail, updateTrail] = useState([]);
+  const panel = trail.at(-1);
+  function setPanel(next) {
+    updateTrail(previous=>next ? [...previous.slice(-7), next] : []);
+  }
+  useEffect(()=>{
+    const back=window.Telegram?.WebApp?.BackButton;
+    if(!back || !panel) return;
+    const pop=()=>updateTrail(previous=>previous.slice(0,-1));
+    back.onClick(pop);
+    back.show();
+    return ()=>{back.offClick(pop);back.hide();};
+  },[panel]);
+  const [expired,setExpired] = useState(false);
+  useEffect(()=>{
+    const expire = ()=>setExpired(true);
+    window.addEventListener("mp-session-expired",expire);
+    return ()=>window.removeEventListener("mp-session-expired",expire);
+  },[]);
+  useEffect(()=>{
+    if (!reminderMessage) return;
+    const timeout=setTimeout(()=>setReminderMessage(""),4500);
+    return ()=>clearTimeout(timeout);
+  },[reminderMessage]);
+  function navigate(tab, key="") {
+    setPanel(null);
+    setInitialCompetitionKey(key);
+    setActiveTab(tab);
+    window.scrollTo(0,0);
+  }
+  const actions={favoriteMessage,favoriteIdentityKeys, favoritePendingKeys, favoritesDisabled: !telegramId, onFavoriteToggle: toggleScopedFavorite,
+    telegramId,reminderIdentityKeys,reminderPendingKeys,toggleReminder,
+    openLeague:key=>navigate("competitions",key),
+    openMatch:match=>setPanel({type:"match",match}),
+    team:(key,id,name,logo,season)=>setPanel({type:"team",key,id,name,logo,season}),
+    openTeam:(match,side)=>setPanel({type:"team",key:match.competition_key,id:match[side+"_team_id"],
+      name:match[side+"_"+lang] || match[side+"_fa"] || match[side+"_en"],logo:match[side+"_logo"],season:match.season_key})
+  };
   return (
+    <ExploreContext.Provider value={actions}>
     <main className={`app ${lang}`} dir={t.dir}>
       <AppHeader
         langButton={t.langButton}
-        onProfileOpen={() => setActiveTab("profile")}
+        onProfileOpen={() => navigate("profile")} lang={lang} onSearch={()=>setPanel({type:"search"})}
         onToggleLanguage={toggleLang}
         telegramUser={telegramUser}
       />
@@ -1091,18 +1145,18 @@ function App() {
         </section>
       )}
 
-      {favoriteMessage && (
+      {favoriteMessage && !panel && (
         <div className={`status-message favorite-feedback ${favoriteFeedback.kind}`} role={favoriteFeedback.kind === "error" ? "alert" : "status"} key={favoriteFeedback.id}>
           <span dir="auto">{favoriteMessage}</span>
           <button type="button" onClick={dismissFavoriteFeedback} aria-label={t.dismissFeedback} title={t.dismissFeedback}><span aria-hidden="true">×</span></button>
         </div>
       )}
-      {activeTab === "home" && <HomePage lang={lang} t={t} favoriteProps={{ favoriteIdentityKeys, favoritePendingKeys, favoritesDisabled: !telegramId, onFavoriteToggle: toggleScopedFavorite }} />}
+      {activeTab === "home" && <HomePage lang={lang} t={t} favoriteProps={actions} />}
 
-      {activeTab === "live" && <LivePage lang={lang} t={t} favoriteProps={{ favoriteIdentityKeys, favoritePendingKeys, favoritesDisabled: !telegramId, onFavoriteToggle: toggleScopedFavorite }} />}
+      {activeTab === "live" && <LivePage lang={lang} t={t} favoriteProps={actions} />}
 
       {activeTab === "competitions" && (
-        <CompetitionsPage
+        <CompetitionsPage key={initialCompetitionKey}
           initialCompetitionKey={initialCompetitionKey}
           favoriteIdentityKeys={favoriteIdentityKeys}
           favoritePendingKeys={favoritePendingKeys}
@@ -1195,7 +1249,7 @@ function App() {
       )}
 
       {activeTab === "profile" && (
-        <ProfilePage
+        <ProfilePage personal={telegramId && !expired ? <Personal lang={lang}/> : null}
           canRemoveReminders
           favoriteMeta={favoriteMeta}
           favoritePendingKeys={favoritePendingKeys}
@@ -1215,8 +1269,12 @@ function App() {
         />
       )}
 
-      <BottomNav activeTab={activeTab} onChange={setActiveTab} t={t} lang={lang} />
-    </main>
+
+      {expired && <div role="alert" className="mp-session">{lang==="fa"?"برای دسترسی به حساب، برنامه را از تلگرام دوباره باز کن.":"Reopen in Telegram to access your account."}</div>}
+      {reminderMessage && ["home","live"].includes(activeTab) && <div role="status" className="mp-session">{reminderMessage}</div>}
+      {panel && <Explore key={[panel.type,panel.key,panel.id,panel.match?.id].join(":")} panel={panel} actions={actions} lang={lang} t={t} close={()=>setPanel(null)} back={trail.length>1 ? ()=>updateTrail(trail.slice(0,-1)) : null}/>}
+      <BottomNav activeTab={activeTab} onChange={tab=>navigate(tab)} t={t} lang={lang} />
+    </main></ExploreContext.Provider>
   );
 }
 

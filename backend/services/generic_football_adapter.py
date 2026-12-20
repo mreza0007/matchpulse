@@ -150,6 +150,8 @@ def normalize_match(match, competition_format=None):
         "is_finished": status == "finished",
         "is_upcoming": status == "upcoming",
         "live_phase": match.get("live_phase"),
+        **({"minute": match["minute"]} if status == "live" and type(match.get("minute")) is int
+           and 0 <= match["minute"] <= 150 else {}),
         "home_score": home_score,
         "away_score": away_score,
         "score": {"home": home_score, "away": away_score},

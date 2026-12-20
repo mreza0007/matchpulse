@@ -1,3 +1,4 @@
+import pulse_service as pulse
 import asyncio
 import hashlib
 import json
@@ -204,6 +205,12 @@ def send_once(bot_app, telegram_id, text, notification_key, match_id_value=None,
 
     if notification_dry_run():
         print(f"DRY RUN {log_label} to {telegram_id}: {notification_key}\n{text}")
+        return False
+
+    legacy_phase = "fulltime" if notification_key.startswith("final:") else (
+        "kickoff" if notification_key.startswith(("global_match_start:", "favorite_match_start:")) else None)
+    if legacy_phase and not pulse.enabled(telegram_id, legacy_phase):
+        suppress_notification_key(notification_key, telegram_id, match_id_value)
         return False
 
     try:
@@ -663,17 +670,25 @@ def discover_generic_notification_matches(now=None):
     get_daily_matches = scheduler_state.get("get_daily_matches")
     competitions = active_live_competitions()
     if get_daily_matches is None or not competitions:
-        return []
+        raise RuntimeError("Missing daily discovery configuration")
 
     discovered = {}
     successful_dates = 0
-    for requested_date in live_discovery_dates(now=now):
+    dates = live_discovery_dates(now=now)
+    recovering = scheduler_state.setdefault("recovering_dates", set())
+    recovering.intersection_update(dates)
+    for requested_date in dates:
+        first_for_date = requested_date in recovering
+        daily = {}
         try:
             payload = get_daily_matches(requested_date)
             if not isinstance(payload, dict) or not isinstance(payload.get("groups"), list):
                 raise RuntimeError("Invalid daily aggregate")
+            if payload.get("errors") or payload.get("source_errors"):
+                raise RuntimeError("Incomplete daily aggregate")
             successful_dates += 1
         except Exception:
+            recovering.add(requested_date)
             live_notification_log(
                 "live_notification_discovery_failed",
                 date=requested_date,
@@ -710,8 +725,18 @@ def discover_generic_notification_matches(now=None):
                     "postponed", "cancelled", "canceled", "abandoned"
                 }:
                     continue
-                discovered[notification_match_reference(normalized)] = normalized
+                daily[notification_match_reference(normalized)] = normalized
+        if first_for_date and scheduler_state["seeded_existing_live_notifications"]:
+            favorites = scheduler_state.get("favorite_teams")
+            if not isinstance(favorites, dict):
+                favorites = get_all_favorite_teams_from_db()
+            seed_generic_live_notification_state(list(daily.values()), favorites)
+            live_notification_log("live_notification_recovery_seeded", date=requested_date)
+        else:
+            discovered.update(daily)
+        recovering.discard(requested_date)
 
+    provider_health(successful_dates == len(dates))
     if successful_dates == 0:
         raise RuntimeError("Daily match discovery unavailable")
     return list(discovered.values())
@@ -1148,6 +1173,14 @@ def _send_live_notification_once(bot_app, telegram_id, match, notification_type,
         return False
 
     try:
+        if not pulse.enabled(telegram_id, notification_type):
+            suppress_live_notification_for_users([telegram_id], match, notification_type, event_key)
+            return False
+    except Exception:
+        live_notification_log("preferences_unavailable")
+        return False
+
+    try:
         event_loop = scheduler_state.get("event_loop")
 
         if event_loop is None or event_loop.is_closed():
@@ -1552,7 +1585,11 @@ def check_generic_live_match_notifications_once():
         return
     cycle_started = time.monotonic()
     live_notification_log("live_notification_cycle_started")
-    matches = discover_generic_notification_matches()
+    try:
+        matches = discover_generic_notification_matches()
+    except RuntimeError:
+        live_notification_log("live_notification_discovery_unavailable")
+        return
     favorites_by_user = scheduler_state.get("favorite_teams")
     if not isinstance(favorites_by_user, dict):
         favorites_by_user = get_all_favorite_teams_from_db()
@@ -1571,6 +1608,11 @@ def check_generic_live_match_notifications_once():
     refreshed_matches = []
     for match in matches:
         user_ids = favorite_user_ids_for_match(favorites_by_user, match)
+        if user_ids and match.get("status") == "upcoming":
+            try:
+                upcoming_alerts(match, user_ids, users_by_id, datetime.now(timezone.utc))
+            except Exception:
+                live_notification_log("upcoming_alerts_unavailable")
         if not user_ids or not is_live_match(match):
             refreshed_matches.append(match)
             continue
@@ -1611,6 +1653,8 @@ def check_generic_live_match_notifications_once():
             events = scoped_match_events(snapshot)
         except Exception:
             continue
+        if events:
+            pulse.capture(snapshot, events)
         reference = notification_match_reference(snapshot)
         if reference in scheduler_state["pending_startup_event_seed"]:
             seed_key_moments(user_ids, snapshot, events)
@@ -2076,6 +2120,10 @@ def start_scheduler(
     if not scheduler.running:
         from news_ingestion import register_news_job
         register_news_job(scheduler)
+        scheduler_state["news_started"] = datetime.now(timezone.utc)
+        if env_flag("ENABLE_NEWS_PUSH"):
+            scheduler.add_job(send_reviewed_news, "interval", seconds=60,
+                              id="reviewed_news", max_instances=1, replace_existing=True, coalesce=True)
         scheduler.add_job(
             check_all_notifications,
             "interval",
@@ -2093,3 +2141,59 @@ def start_scheduler(
         )
         scheduler.start()
         print("Scheduler started...")
+
+
+def provider_health(ok):
+    try:
+        count = pulse.heartbeat("daily", ok)
+        if count == 3:
+            live_notification_log("provider_outage", consecutive=count)
+            if env_flag("ENABLE_OPERATOR_ALERTS") and not notification_dry_run():
+                for uid in os.getenv("MATCHPULSE_ADMIN_IDS","").split(","):
+                    if uid.strip().isdigit():
+                        send_once(scheduler_state["bot_app"], int(uid), "MatchPulse · Daily feed failed 3 checks",
+                                  f"operator:daily:{uid.strip()}:{int(time.time()//3600)}")
+    except Exception:
+        live_notification_log("health_storage_unavailable")
+
+
+def upcoming_alerts(match, user_ids, users, now):
+    kickoff = parse_kickoff(match)
+    if not kickoff or not 0 < (kickoff-now).total_seconds() <= 5400 or match.get("status") != "upcoming":
+        return
+    from competition_service import get_competition
+    scope = match["competition_key"], match["season_key"], match["id"]
+    competition = get_competition(scope[0]) or {}
+    with pulse.connection() as db:
+        row = db.execute("SELECT data FROM pulse_reports WHERE scope=? AND season=? AND game=?", scope).fetchone()
+        ready = row and len(json.loads(row[0])["lineups"]) == 2
+        recipients = []
+        for uid in user_ids:
+            prefs = pulse.preferences(db, uid)
+            if pulse.muted(prefs,now):
+                continue
+            if (prefs["prediction"] and 300 < (kickoff-now).total_seconds() <= 1800
+                    and competition.get("supports_predictions") and not db.execute(
+                        "SELECT 1 FROM predictions WHERE telegram_id=? AND competition_key=? AND season_key=? AND match_id=?",
+                        (uid, *scope)).fetchone()):
+                recipients.append((uid,"prediction","پیش‌بینی بازی","Prediction reminder"))
+            if ready and prefs["lineup"]:
+                recipients.append((uid,"lineup","ترکیب دو تیم اعلام شد","Lineups confirmed"))
+    for uid,kind,fa,en in recipients:
+        lang = "en" if (users.get(uid,{}).get("language_code") or "").startswith("en") else "fa"
+        names = " – ".join(localized_team_name(match,side,lang) or "" for side in ("home","away"))
+        send_live_notification_once(scheduler_state["bot_app"],uid,match,kind,"pre:"+kind,
+                                    (fa if lang=="fa" else en)+"\n"+names)
+
+
+def send_reviewed_news():
+    if not env_flag("ENABLE_NEWS_PUSH") or notification_dry_run() or not scheduler_state.get("bot_app"):
+        return
+    from news_delivery import deliver
+    def send(uid, text):
+        loop = scheduler_state["event_loop"]
+        if not loop or loop.is_closed():
+            raise RuntimeError("Unavailable Telegram loop")
+        future = asyncio.run_coroutine_threadsafe(send_telegram_message(scheduler_state["bot_app"],uid,text),loop)
+        future.result(timeout=30)
+    deliver(send, scheduler_state["news_started"])

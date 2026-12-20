@@ -1,9 +1,11 @@
+import pulse_service as pulse
+from telegram_auth import admin, authorize
 import os
 import asyncio
 import sqlite3
 import time
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, StrictInt, StrictStr
 
@@ -100,14 +102,14 @@ load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 WEBAPP_URL = os.getenv("WEBAPP_URL")
 
-api = FastAPI()
+api = FastAPI(dependencies=[Depends(authorize)])
 
 api.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[x.strip() for x in os.getenv("MATCHPULSE_ORIGINS", "https://wc.huvezumepte.company").split(",") if x.strip() and x.strip() != "*"],
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "DELETE", "PUT"],
+    allow_headers=["Content-Type", "X-Telegram-Init-Data"],
 )
 
 users = {}
@@ -485,6 +487,8 @@ def get_competition_season_match_events(competition_key: str, season_key: str, m
         or str(events.get("match_id") or "") != str(match_id)
     ):
         raise HTTPException(status_code=502, detail="Events provider unavailable")
+    if not any(events.get(k) for k in ("stale", "warnings", "warning", "error")):
+        pulse.capture(match, events.get("events"))
     return events
 
 
@@ -511,7 +515,11 @@ def get_competition_details(competition_key: str):
 
 
 @api.post("/user")
-def save_user(user: UserData):
+def save_user(user: UserData, request: Request):
+    user = UserData(telegram_id=request.state.user["id"], **{
+        k: str(request.state.user.get(k) or "")[:128]
+        for k in ("first_name", "last_name", "username", "language_code")
+    })
     users[user.telegram_id] = {
         "telegram_id": user.telegram_id,
         "first_name": user.first_name,
@@ -526,14 +534,6 @@ def save_user(user: UserData):
         "success": True,
         "total_users": len(users),
         "user": users[user.telegram_id],
-    }
-
-
-@api.get("/users")
-def get_users():
-    return {
-        "count": len(users),
-        "users": list(users.values()),
     }
 
 
@@ -1132,6 +1132,62 @@ def prediction_leaderboard(
     competition_key: str | None = Query(None),
     season_key: str | None = Query(None),
 ):
+    return ranked_predictions(competition_key, season_key)
+
+
+@api.get("/user/preferences")
+def read_preferences(request: Request):
+    uid = request.state.user["id"]
+    from news_sources import approved_sources
+    from scheduler_service import env_flag, notification_dry_run
+    available = env_flag("ENABLE_NEWS_PUSH") and not notification_dry_run() and any(s.push_reference.strip() for s in approved_sources().values())
+    return {**pulse.account(uid), "admin": admin(uid), "news_available": available}
+
+
+@api.put("/user/preferences")
+def save_preferences(request: Request, changes: dict):
+    return pulse.account(request.state.user["id"], changes)
+
+
+@api.post("/user/groups")
+def change_group(request: Request, data: dict):
+    uid = request.state.user["id"]
+    if not all(type(data.get(k,"")) is str for k in ("name","code")):
+        raise HTTPException(422)
+    pulse.group(uid, data.get("name",""), data.get("code",""), data.get("leave") is True)
+    return pulse.account(uid)["groups"]
+
+
+@api.post("/user/groups/ranking")
+def group_table(request: Request, data: dict):
+    ids = pulse.members(request.state.user["id"], str(data.get("code","")))
+    return ranked_predictions(None, None, ids)
+
+
+@api.get("/user/admin")
+def dashboard():
+    return pulse.metrics()
+
+
+@api.get("/matches/insights/{scope}/{season}/{game}")
+def game_insights(scope: str, season: str, game: str):
+    return pulse.insights(scope, season, game)
+
+
+@api.put("/user/admin/report/{scope}/{season}/{game}")
+def confirm_report(scope: str, season: str, game: str, report: dict):
+    if not get_competition(scope) or not get_season(scope, season):
+        raise HTTPException(404)
+    try:
+        match = get_match_for_season(scope,season,game)
+    except CompetitionDataProviderError as exc:
+        raise HTTPException(502, "Match unavailable") from exc
+    if not match or (match.get("competition_key"), match.get("season_key"), str(match.get("id"))) != (scope,season,game):
+        raise HTTPException(404)
+    return pulse.publish_report(scope, season, game, report)
+
+
+def ranked_predictions(competition_key, season_key, ids=None):
     competition_key, season_key = normalize_prediction_filters(
         competition_key, season_key
     )
@@ -1140,7 +1196,7 @@ def prediction_leaderboard(
         predictions = [
             prediction
             for prediction in predictions
-            if prediction_scope_supports_evaluation(prediction)
+            if (ids is None or prediction["telegram_id"] in ids) and prediction_scope_supports_evaluation(prediction)
         ]
         users = get_users_by_telegram_ids(
             prediction["telegram_id"] for prediction in predictions
@@ -1244,98 +1300,6 @@ def create_bot_app():
 bot_app = create_bot_app()
 
 
-@api.get("/test-notification/{telegram_id}")
-async def test_notification(telegram_id: int):
-    if bot_app is None:
-        return {
-            "success": False,
-            "message": "Telegram bot is not configured",
-            "telegram_id": telegram_id,
-        }
-
-    try:
-        await bot_app.bot.send_message(
-            chat_id=telegram_id,
-            text=(
-                "🔔 پیام تست MatchPulse\n\n"
-                "اگر این پیام را می‌بینی، ارسال اعلان تلگرام درست کار می‌کند."
-            ),
-        )
-
-        return {
-            "success": True,
-            "message": "Test notification sent",
-            "telegram_id": telegram_id,
-        }
-
-    except Exception as error:
-        return {
-            "success": False,
-            "message": str(error),
-            "telegram_id": telegram_id,
-        }
-
-
-@api.get("/test-match-reminder/{telegram_id}/{match_id}")
-async def test_match_reminder(telegram_id: int, match_id: int):
-    if bot_app is None:
-        return {
-            "success": False,
-            "message": "Telegram bot is not configured",
-            "telegram_id": telegram_id,
-            "match_id": match_id,
-        }
-
-    matches = get_real_matches(status="all")
-    selected_match = None
-
-    for match in matches:
-        if match["id"] == match_id:
-            selected_match = match
-            break
-
-    if selected_match is None:
-        return {
-            "success": False,
-            "message": "Match not found",
-            "telegram_id": telegram_id,
-            "match_id": match_id,
-        }
-
-    text = (
-        "🔔 یادآوری مسابقه MatchPulse\n\n"
-        f"{selected_match.get('home_flag', '⚽')} {selected_match.get('home_en')} "
-        f"vs "
-        f"{selected_match.get('away_flag', '⚽')} {selected_match.get('away_en')}\n\n"
-        f"🕒 {selected_match.get('date_iran')} - {selected_match.get('time_iran')}\n"
-        f"🏟 {selected_match.get('stadium')}\n"
-        f"📍 {selected_match.get('city')}\n\n"
-        "این یک پیام تست برای اعلان مسابقه است."
-    )
-
-    try:
-        await bot_app.bot.send_message(
-            chat_id=telegram_id,
-            text=text,
-        )
-
-        return {
-            "success": True,
-            "message": "Match reminder test sent",
-            "telegram_id": telegram_id,
-            "match_id": match_id,
-            "match": selected_match,
-        }
-
-    except Exception as error:
-        return {
-            "success": False,
-            "message": str(error),
-            "telegram_id": telegram_id,
-            "match_id": match_id,
-        }
-
-
 @api.on_event("startup")
 async def startup():
     init_db()
@@ -1385,3 +1349,17 @@ async def shutdown():
         print("Telegram bot stopped...")
     except Exception as error:
         print(f"Telegram shutdown skipped: {error}")
+
+
+@api.get("/user/admin/editorial")
+def editorial_queue():
+    from news_delivery import review
+    return review()
+
+
+@api.post("/user/admin/editorial")
+def approve_story(data: dict):
+    from news_delivery import review
+    if not review(str(data.get("version",""))):
+        raise HTTPException(409, "Refresh review queue")
+    return {"ok": True}

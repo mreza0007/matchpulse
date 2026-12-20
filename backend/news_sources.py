@@ -69,6 +69,10 @@ class NewsSource:
     team_domain: str = ""
     mapping_review_reference: str = ""
     team_mappings: tuple[TeamMapping, ...] = ()
+    push_reference: str = ""
+    mixed_sports: bool = False
+    # Aliases must be individually reviewed and point at an existing publisher ID.
+    aliases: tuple[tuple[str, str], ...] = ()
 
     @property
     def source_key(self):
@@ -108,13 +112,31 @@ class NewsSource:
                 if (not get_competition(competition_key) or not isinstance(team_id, str)
                         or not (re.fullmatch(r"mp_team_[A-Za-z0-9_-]+", team_id) or legacy)):
                     raise ValueError("Mapping must use reviewed canonical team identities")
+        aliases = set()
+        for alias, publisher_id in self.aliases:
+            text = fold(alias)
+            if (publisher_id not in seen or len(text) < 4 or text in aliases
+                    or text in {"united", "city", "real", "رئال", "یونایتد", "استقلال", "سیتی"}):
+                raise ValueError("Ambiguous alias")
+            aliases.add(text)
         return self
 
     def fingerprint(self):
         return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()
 
 
-NEWS_SOURCES: tuple[NewsSource, ...] = ()
+def fold(text):
+    return " ".join(re.sub(r"[^\w]+", " ", text.casefold().replace("ي","ی").replace("ك","ک")).split())
+
+
+# Candidates only. Revalidate each endpoint, host list and permissions before enabling.
+NEWS_SOURCES = (
+    NewsSource("varzesh3", "ورزش سه", "https://www.varzesh3.ir/rss/all", ("www.varzesh3.ir",),
+               ("varzesh3.ir","www.varzesh3.ir"), language="fa", category="iran", mixed_sports=True),
+    NewsSource("sky", "Sky Sports", "https://www.skysports.com/rss/11095", ("www.skysports.com",), ("www.skysports.com",)),
+    NewsSource("bbc", "BBC Sport", "https://feeds.bbci.co.uk/sport/football/rss.xml", ("feeds.bbci.co.uk",),
+               ("www.bbc.com","www.bbc.co.uk")),
+)
 
 
 def approved_sources(now=None):

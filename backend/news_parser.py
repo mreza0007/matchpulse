@@ -3,6 +3,8 @@ from datetime import timedelta
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 import json
+import re
+from news_sources import fold
 import xml.etree.ElementTree as ET
 
 from news_http import MAX_BYTES
@@ -90,6 +92,23 @@ def parse_feed(source, body, now):
             team_ids = item.get("team_ids", [])
             if not isinstance(team_ids, list) or any(not isinstance(key, str) for key in team_ids):
                 raise ValueError("Invalid publisher teams")
+            words = " " + fold(headline) + " "
+            if source.mixed_sports:
+                if (re.search(r"والیبال|بسکتبال|کشتی|فوتسال|هندبال|تنیس|وزنه برداری", words)
+                        or " فوتبال " not in words):
+                    continue
+            if not team_ids:
+                team_ids = [identity for alias, identity in source.aliases if " " + fold(alias) + " " in words]
+            category = source.category
+            if source.mixed_sports:
+                if " ایران " in words or " لیگ برتر ایران " in words:
+                    category = "iran"
+                elif re.search(" اروپا | انگلیس | ایتالیا | اسپانیا | فرانسه | آلمان ", words):
+                    category = "world"
+                else:
+                    continue
+            if re.search(" transfers? | نقل و انتقالات | نقل وانتقالات ", words):
+                category = "transfers"
             teams = sorted({target for key in team_ids for target in mappings.get(key, ())})
             image = None
             if source.image_approved and item.get("image"):
@@ -97,7 +116,7 @@ def parse_feed(source, body, now):
             result.append({"guid": str(guid), "original_url": original,
                            "canonical_url": url, "headline": headline, "published_at": utc_text(published),
                            "summary": plain(item.get("summary"), 500) if source.summary_approved else None,
-                           "image_url": image, "teams": teams})
+                           "image_url": image, "teams": teams, "category": category})
         except (ValueError, TypeError, OverflowError, AttributeError):
             continue
     return result

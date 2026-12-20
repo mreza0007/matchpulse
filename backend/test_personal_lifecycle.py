@@ -130,7 +130,7 @@ class ReminderLifecycleTests(unittest.TestCase):
                 send.assert_not_called()
 
     def test_active_api_refresh_and_historical_read_are_separate(self):
-        from fastapi.testclient import TestClient
+        from signed_test_client import TestClient
         import main
         self.addCleanup(main.reminders.clear)
         self.save(match())
@@ -144,7 +144,7 @@ class ReminderLifecycleTests(unittest.TestCase):
         self.assertEqual(client.get("/reminders/100").json()["reminders"][0]["reminder_state"], "retired")
 
     def test_creation_rejects_past_trigger_and_fired_identity(self):
-        from fastapi.testclient import TestClient
+        from signed_test_client import TestClient
         from reminder_service import prepare_reminder_snapshot, ReminderEligibilityError
         import main
         self.addCleanup(main.reminders.clear)

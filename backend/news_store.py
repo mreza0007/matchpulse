@@ -43,7 +43,7 @@ def save_articles(conn, source, articles, now):
             (source.source_key + "\x00" + (item["guid"] or item["canonical_url"])).encode()).hexdigest()[:32])
         row = conn.execute("SELECT source_key FROM news_articles WHERE id=?", (article_id,)).fetchone()
         values = (item["original_url"], item["canonical_url"], item["headline"], item["summary"],
-                  item["image_url"], item["published_at"], source.category, source.language)
+                  item["image_url"], item["published_at"], item.get("category",source.category), source.language)
         if row is None:
             conn.execute("""INSERT INTO news_articles
                 (id,source_key,ingested_at,original_url,canonical_url,headline,summary,image_url,published_at,category,language)

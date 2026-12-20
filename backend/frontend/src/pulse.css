@@ -1,0 +1,201 @@
+/* Shared matchday palette, including legacy cards. */
+html:root, body, #root, main.app {
+  color-scheme:dark;
+  --theme-bg:#080e19; --theme-surface:#101b2c; --theme-card:#142135;
+  --theme-text:#f6f9ff; --theme-muted:#acbbd1; --theme-border:#ffffff14;
+  --theme-accent:#5bf0c4; --theme-accent-soft:#86f8dc; --theme-accent-secondary:#93afff;
+  --theme-live:#ff7085; --theme-accent-rgb:91,240,196; --theme-live-rgb:255,112,133;
+  --font-ui:"Vazirmatn Variable",Tahoma,sans-serif;
+  --bg:var(--theme-bg); --text:var(--theme-text); --muted:var(--theme-muted);
+  --gold:var(--theme-accent); --border:var(--theme-border); --accent:var(--gold);
+  --live:var(--theme-live); --card:var(--theme-card); --shadow:0 12px 30px #03081635;
+  color:var(--text); font-family:var(--font-ui); letter-spacing:0;
+}
+body {background:radial-gradient(ellipse at 42% 0,#152540 0,transparent 440px),var(--bg)}
+body #root {padding:0; border:0; text-align:start; background:none}
+#root .app {max-width:620px;padding:calc(7px + env(safe-area-inset-top)) clamp(11px,3.8vw,22px) calc(105px + env(safe-area-inset-bottom));line-height:1.55}
+.app button {cursor:pointer; touch-action:manipulation;transition:background .16s, color .16s, transform .16s}
+.app button:disabled {cursor:default}
+.app button:enabled:active {transform:scale(.975)}
+.app :focus-visible {outline:2px solid var(--gold);outline-offset:1px}
+.app :is(h1,h2,h3){color:inherit;line-height:1.55;letter-spacing:0}
+.app :is(.mp-mast,.mp-page,.mp-dialog,.mp-league,.mp-settings) button,.app .mp-team-link {
+  border:0;background:transparent;color:inherit;padding:0;min-height:44px;font:inherit
+}
+.app .mp-mast,.mp-mast>*,.mp-mast button,.mp-person,.mp-heading,.mp-feature-top,.mp-switch,.mp-side,.mp-league-title,
+.mp-time button,.mp-time small,.mp-view,.mp-split,.mp-result,.mp-stat,.mp-dialog header,.mp-form,.mp-settings label,.mp-pitch div {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.app .mp-mast {padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:18px}
+.mp-mast strong {font:850 clamp(18px,5vw,23px)/1 Arial,sans-serif;letter-spacing:-.9px;gap:0}
+.mp-mast strong svg {margin-right:6px;color:var(--gold);width:32px}
+.mp-mast strong span {color:var(--gold)}
+.mp-mast>div {gap:0}
+.app .mp-mast button,.app .mp-dialog header button {justify-content:center;min-width:44px;color:#dbe5f6;font-weight:700;font-size:13px}
+.mp-mast .ui-icon,.mp-dialog header .ui-icon {width:22px;height:22px}
+.mp-person {border-radius:50%;border:1px solid #5bf0c480;background:#1a3e45;justify-content:center;color:#8effdb;width:34px;height:34px;overflow:hidden}
+.mp-person img {width:100%;height:100%;object-fit:cover}
+.app .mp-page,.mp-day {display:grid;gap:14px;min-width:0;margin:0;padding:0}
+.mp-page>* {min-width:0}
+.app .mp-heading h1,.app .live-page-header h1 {font-size:22px;letter-spacing:0;margin:0;font-weight:850}
+.mp-heading span,.mp-dialog small,.mp-settings small {color:var(--muted);font-size:13px}
+.app .mp-day h2 {font-size:17px;margin:6px 0 -4px;display:flex;align-items:center;gap:9px}
+.mp-day h2:before {content:"";height:16px;width:4px;border-radius:4px;background:var(--gold)}
+.app button.mp-feature {
+  display:grid;place-items:center;align-content:space-between;gap:12px;width:100%;overflow:hidden;
+  min-height:clamp(195px,54vw,266px);padding:14px 16px 13px;
+  background:linear-gradient(180deg,#040e2299,#030e1c14 50%,#01142777),url(/arena.webp) center/100% 100% no-repeat,#093a46;
+  border:1px solid #7ec9fe38;border-radius:23px;box-shadow:0 12px 30px #0003;
+}
+.mp-feature-top {width:100%;font-size:13px;font-weight:650;text-shadow:0 1px 5px #000}
+.mp-feature-top .ui-icon,.mp-league-title .ui-icon {margin-inline-start:auto}
+[dir=rtl] :is(.mp-feature-top,.mp-view,.mp-league-title,.mp-time,.mp-result) .ui-icon:last-child:not(:only-child) {transform:rotate(180deg)}
+.mp-next,.mp-onair {padding:3px 11px;background:#102e47d9;border:1px solid #ffffff3b;border-radius:30px;font-size:12px}
+.mp-onair {background:#d32f53;border-color:#ff92aa}
+.mp-onair:before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-inline-end:6px;background:white;vertical-align:middle}
+.mp-board {display:grid;grid-template-columns:1fr minmax(72px,auto) 1fr;width:100%;align-items:center;text-shadow:0 2px 6px #000,0 0 12px #071027}
+.mp-club,.mp-big,.mp-team {display:grid;justify-items:center;min-width:0;gap:6px;font-weight:750;overflow-wrap:anywhere}
+.mp-club {font-size:clamp(13px,3.9vw,18px)}
+.mp-crest {width:24px;height:24px;object-fit:contain;flex:none}
+.mp-shield {font-size:11px;display:grid;place-items:center;clip-path:polygon(5% 0,95% 0,90% 75%,50% 100%,10% 75%);background:linear-gradient(110deg,#4c71ce,#25356b);color:white}
+.mp-club .mp-crest,.mp-team .mp-crest {width:clamp(46px,14vw,76px);height:clamp(46px,14vw,76px);font-size:20px;filter:drop-shadow(0 3px 6px #0008)}
+.mp-big strong {font:800 clamp(27px,8vw,44px)/1.12 var(--font-ui);letter-spacing:-1px;white-space:nowrap}
+.mp-big small {font-size:12px;color:#fff}
+.mp-view {padding:5px 16px;background:#091423de;color:#eafffa;border-radius:24px;border:1px solid #9deedf70;font-weight:700;font-size:13px}
+.mp-view svg {color:var(--gold)}
+.mp-empty strong {align-self:end;font-size:21px}
+.mp-empty span {background:#081420bf;border-radius:22px;padding:6px 16px}
+.mp-switch,.app .live-date-selector {background:#121e30;border:1px solid var(--border);padding:4px;border-radius:16px;gap:3px;margin:2px 0}
+.app .mp-switch button,.app .live-date-selector button {flex:1;min-width:0;font-size:14px;border:0;border-radius:12px;font-weight:650;color:var(--muted);min-height:44px}
+.app .mp-switch button[aria-pressed=true],.app .live-date-selector button.active,.app .mp-action {
+  background:var(--gold);color:#082628;box-shadow:0 3px 12px #45e7ba19
+}
+.mp-switch b {padding:1px 6px;background:#ff728527;color:#ff93a3;border-radius:8px;font-size:12px}
+.mp-switch [aria-pressed=true] b {color:#093d37;background:#1047381a}
+.mp-league,.mp-settings,.mp-message {background:#111c2c;border:1px solid var(--border);border-radius:19px;overflow:hidden;min-width:0}
+.app .mp-league-title {background:#19283e;width:100%;padding:9px 13px;min-height:52px;font-size:14px;text-align:start}
+.mp-league-title small {color:#a7bacf}
+.mp-league-title .competition-directory-logo,.mp-league-title .competition-directory-logo-fallback {width:28px;height:28px;object-fit:contain;border-radius:9px;padding:3px;background:#e6edf9}
+.mp-line {display:grid;grid-template-columns:minmax(0,1fr) 84px;padding:6px 13px;align-items:center;gap:0 10px}
+.mp-line+.mp-line,.mp-stat+.mp-stat,.mp-result+.mp-result {border-top:1px solid var(--border)}
+.mp-side {justify-content:start;min-width:0;gap:7px;min-height:44px}
+.app button.mp-name,.app button.mp-team-link {text-align:start;font-weight:650;font-size:14px;overflow-wrap:anywhere;min-width:0;flex:1}
+.mp-side b {font-size:19px;min-width:16px;text-align:center}
+.app .mp-star,.app .mp-bell {min-width:44px;height:44px;display:grid;place-items:center;color:#8b9eb6}
+.app .mp-star[aria-pressed=true] svg {fill:#ffca65;color:#ffca65}
+.mp-time {border-inline-start:1px solid var(--border);display:grid;justify-items:center;padding-inline-start:6px}
+.mp-time button {flex-direction:column;justify-content:center;gap:0}
+.mp-time strong {font-size:14px}
+.mp-time small {font-size:11px;color:var(--muted);gap:2px}
+.mp-time small svg {width:12px}
+.mp-line.live .mp-time strong {color:#ff879b}
+.mp-line.live .mp-side b,.mp-time button[aria-pressed=true],.mp-time button[aria-expanded=true] {color:var(--gold)}
+.mp-wide {grid-column:1/-1}
+.mp-message,.mp-skeleton,.mp-settings {padding:18px}
+.mp-message {display:grid;justify-items:center;text-align:center;gap:8px;color:#c6d5e9;font-size:14px}
+.app .mp-message button {display:flex;gap:8px;color:var(--gold);align-items:center}
+.mp-skeleton {height:118px;background:linear-gradient(110deg,#152037,#1b3148,#152037);border-radius:18px}
+.app .bottom-nav {max-width:595px;width:calc(100% - 20px);padding:6px 4px;bottom:calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(20px);
+  border:1px solid #ffffff21;border-radius:22px;background:#142133f5;box-shadow:0 8px 40px #0008}
+.app .bottom-nav button {min-width:0;min-height:54px;color:#a6b6cd;background:none;border:0;border-radius:15px;box-shadow:none}
+.app .bottom-nav button.active {color:var(--gold);background:#5bf0c411;box-shadow:inset 0 -2px #5bf0c4}
+.app .bottom-nav button.active:before {display:none}
+.app .bottom-nav button small {font-size:clamp(10px,2.95vw,12px);font-weight:650;color:inherit}
+.app .bottom-nav .ui-icon {width:22px;height:22px}
+.app :is(.competition-directory-row,.profile-card,.match-card,.news-card,.prediction-stats-card,.competition-header,.profile-list,.predictions-summary,.competition-team-row) {
+  background:linear-gradient(122deg,#18283e,#101b2d);border-color:#ffffff12;border-radius:18px;box-shadow:none
+}
+.app :is(.competition-directory-row,.competition-team-row){min-height:72px}
+.app :is(.competition-directory-row,.news-card):hover {border-color:#57e7c04d}
+.app :is(.profile-header,.competition-page-header) {background:linear-gradient(120deg,#13294b88,#092435cc),url(/arena.webp) center/cover;border-radius:16px;padding:15px}
+.app .mp-session {position:fixed;inset:auto 12px calc(92px + env(safe-area-inset-bottom));margin:auto;max-width:550px;z-index:1100;background:#20405c;border:1px solid var(--border);padding:12px;border-radius:14px;text-align:center}
+body:has(dialog[open]) {overflow:hidden}
+.mp-dialog {margin:auto auto 0;width:min(100%,600px);max-width:100%;height:90dvh;max-height:calc(100dvh - env(safe-area-inset-top));background:#0d182a;color:var(--text);
+  border:1px solid #31425a;border-radius:24px 24px 0 0;padding:0 14px calc(28px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.mp-dialog::backdrop {background:#030712b8;backdrop-filter:blur(5px)}
+.mp-dialog header {position:sticky;top:0;background:#0d182a;z-index:3;min-height:62px}
+.mp-dialog h2,.mp-settings h2 {font-size:19px;margin:0}
+.mp-dialog h3,.mp-settings h3 {font-size:15px;margin:20px 0 8px;color:#b8cbed}
+.mp-dialog .mp-switch,.mp-settings {margin-top:15px}
+.app .mp-result,.mp-stat,.mp-settings label {width:100%;min-height:48px;font-size:14px;overflow-wrap:anywhere;text-align:start;padding:9px 2px}
+.mp-stat b,.mp-result bdi {color:var(--gold)}
+.mp-result small {display:block}
+.mp-split {justify-content:space-around;gap:14px}
+.app .mp-split button {text-align:center;color:#8ce4d8}
+.mp-form {justify-content:center}
+.mp-form b {background:#586785;border-radius:8px;padding:6px 9px;font-size:12px}
+.mp-form .win {background:#156754}
+.mp-form .loss {background:#962e4c}
+.mp-pitch {padding:12px;background:repeating-linear-gradient(#116550 0 45px,#115d49 45px 90px);border:1px solid #86e6cf;border-radius:16px}
+.mp-pitch div {justify-content:space-evenly;min-height:75px}
+.mp-pitch span {font-size:12px;overflow-wrap:anywhere;min-width:0;text-align:center}
+.mp-pitch span:before {display:block;content:"";margin:4px auto;background:#defdf5;width:22px;height:22px;clip-path:polygon(30% 0,50% 20%,70% 0,100% 25%,86% 45%,75% 40%,75% 100%,25% 100%,25% 40%,14% 45%,0 25%)}
+.app :is(.mp-dialog,.mp-settings) :is(input:not([type=checkbox]),select) {border:1px solid #344865;background:#142238;width:100%;min-width:0;color:white;border-radius:12px;font-size:16px;min-height:46px;padding:8px 10px;margin-bottom:8px}
+.app .mp-settings input[type=checkbox] {width:22px;height:22px;accent-color:var(--gold)}
+.app button.mp-action {padding:8px 16px;border-radius:13px;font-size:14px;font-weight:750}
+.mp-settings details {padding:12px 0;border-bottom:1px solid var(--border)}
+.mp-settings summary {cursor:pointer;color:var(--gold);line-height:44px;font-weight:700}
+@media (max-width:355px) {
+  .app .mp-switch button,.app .mp-side button.mp-name {font-size:12px}
+  .mp-line {grid-template-columns:minmax(0,1fr) 68px;gap:0 6px;padding:6px 9px}
+  .mp-side {gap:4px}
+  .mp-mast strong svg {width:26px;margin-right:3px}
+  .app .mp-mast button {min-width:42px}
+  .app button.mp-feature {padding:11px}
+}
+@media(prefers-reduced-motion:reduce){.app * {animation:none!important;transition:none!important}}
+.mp-side img.mp-crest,.mp-result img.mp-crest {padding:2px;background:#eff4ff;border-radius:7px}
+.mp-club img.mp-crest,.mp-team img.mp-crest {padding:5px;border-radius:24%;background:#f1f5ff}
+.app[dir=rtl] .mp-time small svg {transform:rotate(180deg)}
+.app .match-card .mp-team-link {color:var(--gold);text-align:center}
+.app .mp-settings {margin:0;padding:4px 14px;background:#0d182a}
+.mp-settings fieldset {border:0;min-width:0;margin:0;padding:0}
+.mp-settings details:last-child {border-bottom:0}
+.mp-settings details {padding:4px 0}
+.mp-settings details[open] {padding-bottom:14px}
+.mp-settings details[open] summary {margin-bottom:4px}
+.mp-settings article {overflow-wrap:anywhere}
+.app .mp-settings label select {width:auto;margin:0}
+.mp-settings label {border-bottom:1px solid var(--border);font-size:14px}
+.mp-settings .mp-action {margin-top:10px}
+.app .profile-section .profile-grid {grid-template-columns:repeat(2,minmax(0,1fr));font-size:12px}
+.app .profile-section .profile-grid>div {padding:9px}
+.app :is(.structured-news-page,.predictions-page,.competitions-page)>h1 {
+  display:flex;align-items:center;font-size:23px;font-weight:840;gap:12px;min-height:54px;margin:0;
+}
+.app :is(.structured-news-page,.predictions-page,.competitions-page)>h1:before {
+  content:"";width:6px;height:25px;border-radius:4px;background:var(--gold);transform:skew(-12deg);box-shadow:0 0 16px #59ffd458
+}
+.app .structured-news-categories {display:flex;flex-wrap:wrap;gap:6px}
+.app .structured-news-categories button {padding:7px 12px;min-height:44px;font-size:13px;border-radius:14px}
+.app .structured-news-categories button.active {background:var(--gold);color:#082628}
+.app .structured-news-card {background:linear-gradient(130deg,#1d304b,#101b2c);border:1px solid var(--border);border-radius:20px;padding:17px}
+.app .structured-news-card h2 {font-size:18px;font-weight:780}
+.app .structured-news-card a {color:var(--gold)}
+.app .competition-directory-row .competition-directory-logo {background:#f4f7ff;padding:5px;border-radius:13px}
+.app .competition-directory-chevron {color:var(--gold)}
+.app .competition-directory-section h2 {color:#b4c6de;font-size:15px}
+.app .profile-header .avatar {background:var(--gold)}
+.app .mp-team .mp-action[aria-pressed=true] {background:#143736;color:#99f8d7}
+.app .mp-team small[role=status] {text-align:center;overflow-wrap:anywhere}
+.app .mp-mast button {min-width:44px}
+.app .profile-list .home-empty-state button,.app .profile-favorites-v2 button:not(.profile-favorite-remove,.mp-team-link) {
+  background:#163b3e;color:#a0fbe0;border-radius:12px;padding:8px 13px;border:1px solid #5bf0c435;min-height:44px
+}
+.app .predictions-page .prediction-summary {
+  background:linear-gradient(112deg,#0f263cf0,#0d394bcc),url(/arena.webp) center/cover;
+  border:1px solid #7beacf44;border-radius:19px;padding:17px
+}
+.app .prediction-summary-primary strong {font-size:30px}
+.app .prediction-summary-grid span {font-size:12px}
+.app .prediction-summary-grid strong {font-size:15px}
+.app .prediction-competition-selector button.active {border-color:#5bf0c470;background:#173938}
+.app .competition-directory-row {background:linear-gradient(120deg,#1c2f49,#101c2f)}
+.app .competition-directory-list {gap:8px}
+.app .competition-directory-copy strong {font-size:15px}
+.app .mp-dialog .mp-switch button {font-size:13px}
+.app .mp-dialog button.mp-action {color:#052629;background:#5bf0c4}
+.mp-settings label.mp-report {display:grid;grid-template-columns: minmax(0,1fr)}
+.mp-report textarea {background:#0b1528;color:var(--text);border:1px solid #344865;padding:10px;font-size:16px;border-radius:12px;width:100%;resize:vertical}
+.mp-settings details a {display:block;color:var(--gold);line-height:44px}
+.mp-settings fieldset {max-width:100%}

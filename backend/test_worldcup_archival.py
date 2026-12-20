@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
+from signed_test_client import TestClient
 
 import main
 from competition_service import get_competition, get_competitions

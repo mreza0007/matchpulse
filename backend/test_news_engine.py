@@ -182,7 +182,7 @@ class NewsEngineTests(unittest.TestCase):
     def test_api_favorite_news_is_scoped_and_refreshes_after_membership_changes(self):
         import db_service
         import main
-        from fastapi.testclient import TestClient
+        from signed_test_client import TestClient
         self.ingest()
         with patch.object(db_service, "DB_PATH", self.path), patch("news_sources.NEWS_SOURCES", (self.source,)), patch.object(
                 main, "get_favorite_team_identities_v2_from_db") as identities:
@@ -268,7 +268,7 @@ class NewsEngineTests(unittest.TestCase):
     def test_api_reads_persisted_articles_and_paginates(self):
         import db_service
         import main
-        from fastapi.testclient import TestClient
+        from signed_test_client import TestClient
         self.ingest()
         with patch.object(db_service, "DB_PATH", self.path), patch("news_sources.NEWS_SOURCES", (self.source,)):
             client = TestClient(main.api)
@@ -282,7 +282,7 @@ class NewsEngineTests(unittest.TestCase):
 
     def test_api_storage_failure_is_sanitized(self):
         import main
-        from fastapi.testclient import TestClient
+        from signed_test_client import TestClient
         with patch("news_sources.NEWS_SOURCES", (self.source,)), patch(
                 "news_store.connect", side_effect=sqlite3.OperationalError("PRIVATE SQL PATH")):
             response = TestClient(main.api).get("/news")

@@ -7,7 +7,12 @@ const PATHS = {
   home: "M3 11l9-8 9 8 M5 9v12h14V9 M9 21v-8h6v8",
   live: "M5 12h2l3-6 4 12 3-6h2",
   news: "M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h4 M8 18h8",
-  check: "M5 12l4 4L19 6",
+  check: "M3 5h18v14H3z M12 5v14 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M3 9h3v6H3 M21 9h-3v6h3",
+  search: "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0 M16 16l6 6",
+  close: "M5 5l14 14M19 5L5 19",
+  arrow: "M9 5l7 7-7 7",
+  star: "M12 2l3 6.5 7 .9-5.2 5 1.4 7-6.2-3.5-6.2 3.5 1.4-7-5.2-5 7-.9z",
+  refresh: "M20 5v6h-6 M20 11a8 8 0 1 0-2 7",
 };
 
 export default function UiIcon({ name }) {

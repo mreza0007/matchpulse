@@ -65,7 +65,8 @@ test("MatchCard memoization keeps volatile UI props authoritative and logo props
   assert.match(card, /const predictionLocked = showPredictions &&/);
   assert.match(card, /const showPrediction = showPredictions &&/);
   assert.match(competitionPage, /homeLogo=\{match\.home_logo \|\| ""\}/);
-  assert.match(homePage, /awayLogo=\{match\.away_logo \|\| ""\}/);
+  assert.match(homePage, /<MatchLine/);
+  assert.match(source("../src/components/matches/Pitch.jsx"), /match\[side\+"_logo"\]/);
   assert.match(card, /isExpanded= false|isExpanded = false/);
   assert.match(card, /isReminderActive/);
 });
