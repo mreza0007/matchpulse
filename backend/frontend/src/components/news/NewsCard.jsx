@@ -23,6 +23,9 @@ export default function NewsCard({ categoryLabel, competitionLabels = [], item, 
         {tag && <span>{tag}</span>}
         {notice && <span>{t.newsStaticNotice}</span>}
       </div>
+      {item.topic === "injury" && <span className="news-topic-label">{lang === "fa" ? "مصدومیت و وضعیت پزشکی" : "Injury & fitness"}</span>}
+      {item.topic === "suspension" && <span className="news-topic-label">{lang === "fa" ? "محرومیت" : "Suspension"}</span>}
+      {item.topic === "transfer" && <span className="news-topic-label">{lang === "fa" ? "نقل‌وانتقالات" : "Transfers"}</span>}
       <h2 dir="auto">{title}</h2>
       {item.summary && <p className="news-article-summary" dir="auto">{item.summary}</p>}
       <div className="news-article-byline">

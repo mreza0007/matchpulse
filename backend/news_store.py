@@ -4,6 +4,7 @@ from pathlib import Path
 import sqlite3
 
 from news_schema import news_schema_state
+from news_topics import classify_news
 
 
 class NewsStorageError(RuntimeError):
@@ -108,6 +109,7 @@ def read_articles(sources, *, category=None, competition_key=None, team_id=None,
                 item["summary"] = None
             if not source.image_approved:
                 item["image_url"] = None
+            item.update(classify_news(item["headline"]))
             result.append(item)
         return result
     finally:

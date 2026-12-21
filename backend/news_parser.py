@@ -93,17 +93,25 @@ def parse_feed(source, body, now):
             if not isinstance(team_ids, list) or any(not isinstance(key, str) for key in team_ids):
                 raise ValueError("Invalid publisher teams")
             words = " " + fold(headline) + " "
+            # Reviewed aliases also identify football-only team news where the
+            # headline does not literally say "football" (e.g. injury reports).
+            aliased_ids = [identity for alias, identity in source.aliases
+                           if " " + fold(alias) + " " in words]
+            team_ids = list(dict.fromkeys([*team_ids, *aliased_ids]))
             if source.mixed_sports:
-                if (re.search(r"والیبال|بسکتبال|کشتی|فوتسال|هندبال|تنیس|وزنه برداری", words)
-                        or " فوتبال " not in words):
+                if re.search(r"والیبال|بسکتبال|کشتی|فوتسال|هندبال|تنیس|وزنه برداری", words):
                     continue
-            if not team_ids:
-                team_ids = [identity for alias, identity in source.aliases if " " + fold(alias) + " " in words]
+                if " فوتبال " not in words and not aliased_ids:
+                    continue
             category = source.category
             if source.mixed_sports:
-                if " ایران " in words or " لیگ برتر ایران " in words:
+                mapped_competitions = {competition for identity in team_ids
+                                       for competition, _ in mappings.get(identity, ())}
+                if (" ایران " in words or " لیگ برتر ایران " in words
+                        or "persian_gulf_pro_league" in mapped_competitions):
                     category = "iran"
-                elif re.search(" اروپا | انگلیس | ایتالیا | اسپانیا | فرانسه | آلمان ", words):
+                elif (re.search(" اروپا | انگلیس | ایتالیا | اسپانیا | فرانسه | آلمان ", words)
+                      or mapped_competitions - {"persian_gulf_pro_league"}):
                     category = "world"
                 else:
                     continue

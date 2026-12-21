@@ -22,7 +22,9 @@ def query_news(fallback, *, category=None, competition_key=None, team_id=None,
     items = filter_news(fallback, category, competition_key, team_id)
     if favorites is not None:
         items = filter_news_for_favorites(items, favorites)
-    return items[offset:offset + limit]
+    from news_topics import classify_news
+    return [{**item, **classify_news(item.get("title_fa") or item.get("title_en") or item.get("headline"))}
+            for item in items[offset:offset + limit]]
 
 
 def filter_news(items, category=None, competition_key=None, team_id=None):

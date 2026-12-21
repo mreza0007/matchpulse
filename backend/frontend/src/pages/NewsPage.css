@@ -21,3 +21,6 @@
 .news-feed-toolbar button, .news-load-more { padding: 8px 16px; border: 1px solid rgba(255,255,255,.15); border-radius: 10px; color: var(--theme-text); background: rgba(255,255,255,.06); font: inherit; }
 .news-feed button:disabled { opacity: .55; }
 .news-original-link:focus-visible, .structured-news-page button:focus-visible, .news-team-filter select:focus-visible { outline: 2px solid var(--theme-accent-soft); outline-offset: 2px; }
+
+.news-topic-label { display:inline-flex; align-self:flex-start; margin: 0.4rem 0 0.15rem; padding: 0.3rem 0.65rem; border: 1px solid rgba(255,176,96,.35); border-radius: 999px; background: rgba(255,176,96,.1); color: #ffcd91; font-weight: 650; font-size: .79rem; }
+.news-personal-intro { color: var(--text-muted, #b6c4d2); font-size: .9rem; line-height: 1.65; }

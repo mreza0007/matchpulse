@@ -64,6 +64,9 @@ export default function NewsPage({ lang, t, telegramId, favoriteTeams = [] }) {
     category === "favorites" || activeTeam ? favoritesRevision : ""]);
   return <section className="structured-news-page" dir={lang === "fa" ? "rtl" : "ltr"}>
     <h1>{t.newsPage}</h1>
+    {options.length > 0 && <p className="news-personal-intro">{lang === "fa"
+      ? "اخبار مرتبط با تیم‌های محبوبت را در «تیم‌های من» ببین. خبر مصدومیت و محرومیت با برچسب جدا مشخص می‌شود."
+      : "Follow your favorite clubs under My Teams. Injury and suspension stories have clear labels."}</p>}
     <div className="structured-news-categories" aria-label={t.newsCategories}>
       {CATEGORIES.map((key) => <button key={key} type="button" aria-pressed={category === key}
         className={category === key ? "active" : ""} onClick={() => setCategory(key)}>{t[labelKey(key)]}</button>)}
