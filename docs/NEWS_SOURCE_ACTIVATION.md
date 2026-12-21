@@ -61,3 +61,15 @@ While publisher commercial rights are unconfirmed, an operator can explicitly op
 * Existing explicit commercial metadata approvals remain separate and are not synthesized from this flag.
 
 If publisher terms do not permit headline syndication, leave that source disabled. Do not use an arbitrary third-party RSS mirror to evade provider restrictions.
+
+## Build a reviewed candidate team alias map
+
+After the running backend's team endpoints are verified, you may propose mappings from its **canonical team IDs**, never from guessed provider IDs. `news_team_bootstrap` uses only the six domestic league team endpoints on localhost. Run from `backend/`:
+
+```bash
+venv/bin/python -m news_team_bootstrap --approvals /etc/matchpulse/news-approvals.json
+```
+
+It prints the number of candidate aliases and whether Real Madrid exists. Only after inspecting the result and verifying the team identities, run the same command with `--apply`; it backs up the existing approval manifest to `*.before-aliases` before writing. It does not grant license permission, change match data, or send notifications.
+
+**Real Madrid example**: an item about "رئال مادرید" or "Real Madrid" is linked to the `la_liga` team's actual `mp_team_...` identity from the backend. An injury headline without the club name can match when the RSS description contains it, but no injury is inferred from a player's name alone.

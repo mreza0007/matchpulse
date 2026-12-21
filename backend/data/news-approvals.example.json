@@ -1,1 +1,7 @@
-{"sources":{"varzesh3":{"enabled":false},"sky":{"enabled":false},"bbc":{"enabled":false}}}
+{
+  "sources": {
+    "varzesh3": {"enabled": true, "link_only_noncommercial": true},
+    "sky": {"enabled": true, "link_only_noncommercial": true},
+    "bbc": {"enabled": false}
+  }
+}
