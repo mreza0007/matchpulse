@@ -24,17 +24,27 @@ class FeedResponse:
 class PublicHTTPS(http.client.HTTPSConnection):
     def connect(self):
         addresses = socket.getaddrinfo(self.host, 443, type=socket.SOCK_STREAM)
+        # Check the complete DNS answer before connecting, not only the first
+        # address, to prevent redirection to private or loopback networks.
         if not addresses or any(not ipaddress.ip_address(item[4][0]).is_global for item in addresses):
             raise ValueError("Non-public feed address")
-        family, kind, protocol, _, address = addresses[0]
-        sock = socket.socket(family, kind, protocol)
-        try:
-            sock.settimeout(self.timeout)
-            sock.connect(address)
-            self.sock = ssl.create_default_context().wrap_socket(sock, server_hostname=self.host)
-        except Exception:
-            sock.close()
-            raise
+        # The VPS may not have IPv6 outbound access. Prefer IPv4 and try
+        # all validated public addresses rather than pinning a broken AAAA.
+        ordered = sorted(addresses, key=lambda item: item[0] != socket.AF_INET)
+        last_error = None
+        for family, kind, protocol, _, address in ordered:
+            sock = socket.socket(family, kind, protocol)
+            try:
+                sock.settimeout(self.timeout)
+                sock.connect(address)
+                self.sock = ssl.create_default_context().wrap_socket(sock, server_hostname=self.host)
+                return
+            except (OSError, ssl.SSLError) as error:
+                last_error = error
+                sock.close()
+        if last_error is not None:
+            raise last_error
+        raise OSError("No usable public feed address")
 
 
 def header_value(value):
