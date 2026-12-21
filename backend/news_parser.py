@@ -1,5 +1,5 @@
 """Metadata-only RSS/Atom and JSON adapters. Never ingest article bodies."""
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 import json
@@ -84,9 +84,16 @@ def parse_feed(source, body, now):
             try:
                 published = parse_utc(date)
             except (ValueError, TypeError):
-                published = parsedate_to_datetime(date)
-                if published.tzinfo is None:
-                    raise ValueError("Timezone required")
+                # Varzesh3 .ir RSS emits timezone-naive ISO 8601 stamps.
+                # Interpret this source-specific format as UTC; other
+                # publishers must continue supplying explicit timezone data.
+                if (source.source_key == "varzesh3" and isinstance(date, str)
+                        and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}", date)):
+                    published = datetime.fromisoformat(date).replace(tzinfo=timezone.utc)
+                else:
+                    published = parsedate_to_datetime(date)
+                    if published.tzinfo is None:
+                        raise ValueError("Timezone required")
             if not headline or published > now + timedelta(minutes=5):
                 continue
             team_ids = item.get("team_ids", [])
