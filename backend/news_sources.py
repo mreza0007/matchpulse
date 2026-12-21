@@ -61,6 +61,7 @@ class NewsSource:
     language: str = "en"
     enabled: bool = False
     commercial_metadata_approved: bool = False
+    link_only_noncommercial: bool = False
     approval_reference: str = ""
     reviewed_by: str = ""
     approval_expires_at: str = ""
@@ -85,6 +86,15 @@ class NewsSource:
 
     def approved(self, now=None):
         current = now or datetime.now(timezone.utc)
+        # Link-only preview is an explicit, non-commercial operator decision.
+        # No summary, image, or Telegram push rights are inferred from RSS.
+        # This is not a commercial metadata license.
+        if self.enabled and self.link_only_noncommercial:
+            return (self.source_key in {"varzesh3", "sky"}
+                    and os.getenv("NEWS_NONCOMMERCIAL_LINKS", "") == "1"
+                    and os.getenv("MATCHPULSE_COMMERCIAL_MODE", "") != "1"
+                    and not self.summary_approved and not self.image_approved
+                    and not self.push_reference)
         if not (self.enabled and self.commercial_metadata_approved and self.approval_reference.strip()
                 and self.reviewed_by.strip() and self.approval_expires_at):
             return False
@@ -169,7 +179,7 @@ def configured_sources():
         grant = settings.get(source.source_key, {})
         if not isinstance(grant, dict):
             raise ValueError("Invalid news grant")
-        allowed = {"enabled", "commercial_metadata_approved", "approval_reference",
+        allowed = {"enabled", "commercial_metadata_approved", "link_only_noncommercial", "approval_reference",
                    "reviewed_by", "approval_expires_at", "summary_approved",
                    "image_approved", "push_reference", "mapping_review_reference",
                    "team_mappings", "aliases"}
@@ -190,7 +200,7 @@ def configured_sources():
             if not isinstance(aliases, list) or len(aliases) > 500:
                 raise ValueError("Invalid news aliases")
             override["aliases"] = tuple((str(a[0]), str(a[1])) for a in aliases)
-        for name in ("enabled", "commercial_metadata_approved", "summary_approved", "image_approved"):
+        for name in ("enabled", "commercial_metadata_approved", "link_only_noncommercial", "summary_approved", "image_approved"):
             if name in override and not isinstance(override[name], bool):
                 raise ValueError("Invalid approval boolean")
         for name in ("approval_reference", "reviewed_by", "approval_expires_at",

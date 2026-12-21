@@ -93,29 +93,38 @@ def parse_feed(source, body, now):
             if not isinstance(team_ids, list) or any(not isinstance(key, str) for key in team_ids):
                 raise ValueError("Invalid publisher teams")
             words = " " + fold(headline) + " "
-            # Reviewed aliases also identify football-only team news where the
-            # headline does not literally say "football" (e.g. injury reports).
+            # The RSS description can identify a club without reproducing it.
+            # Keep its text internal to classification, never publish it unless
+            # the source has separately authorized summaries.
+            context = " " + fold(headline + " " + plain(item.get("summary"), 450)) + " "
             aliased_ids = [identity for alias, identity in source.aliases
-                           if " " + fold(alias) + " " in words]
+                           if " " + fold(alias) + " " in context]
             team_ids = list(dict.fromkeys([*team_ids, *aliased_ids]))
-            if source.mixed_sports:
-                if re.search(r"والیبال|بسکتبال|کشتی|فوتسال|هندبال|تنیس|وزنه برداری", words):
-                    continue
-                if " فوتبال " not in words and not aliased_ids:
-                    continue
             category = source.category
             if source.mixed_sports:
+                if re.search(r"والیبال|بسکتبال|کشتی|فوتسال|هندبال|تنیس|وزنه برداری|واترپلو|ورزش رزمی|دوومیدانی", context):
+                    continue
+                iran_clubs = r"پرسپولیس|استقلال|سپاهان|تراکتور|فولاد|ملوان|گل گهر|ذوب آهن|خیبر خرم آباد|لیگ برتر ایران"
+                foreign_clubs = (r"رئال مادرید|بارسلونا|منچستریونایتد|منچستر یونایتد|منچسترسیتی|"
+                                 r"لیورپول|آرسنال|چلسی|بایرن مونیخ|اینترمیلان|یوونتوس|"
+                                 r"اتلتیکو مادرید|وینیسیوس|امباپه|هالند|لامین یامال|"
+                                 r"لالیگا|بوندسلیگا|سری آ|لیگ قهرمانان اروپا")
+                football_context = (r"فوتبال|فوتبالیست|مهاجم|دروازه بان|هافبک|مدافع|"
+                                    r"سرمربی|گلزنی|لالیگا|لیگ قهرمانان|جام حذفی|"
+                                    r"دیدار|مسابقه|تیم ملی فوتبال")
+                if not (aliased_ids or re.search(iran_clubs + "|" + foreign_clubs + "|" + football_context, context)):
+                    continue
                 mapped_competitions = {competition for identity in team_ids
                                        for competition, _ in mappings.get(identity, ())}
-                if (" ایران " in words or " لیگ برتر ایران " in words
-                        or "persian_gulf_pro_league" in mapped_competitions):
+                if ("persian_gulf_pro_league" in mapped_competitions or
+                        re.search(iran_clubs + r"|فوتبال ایران|تیم ملی ایران", context)):
                     category = "iran"
-                elif (re.search(" اروپا | انگلیس | ایتالیا | اسپانیا | فرانسه | آلمان ", words)
-                      or mapped_competitions - {"persian_gulf_pro_league"}):
+                elif (mapped_competitions - {"persian_gulf_pro_league"} or
+                      re.search(foreign_clubs + r"|اروپا|انگلیس|ایتالیا|اسپانیا|فرانسه|آلمان", context)):
                     category = "world"
                 else:
-                    continue
-            if re.search(" transfers? | نقل و انتقالات | نقل وانتقالات ", words):
+                    category = source.category
+            if re.search(r"ترانسفر|نقل و انتقالات|نقل وانتقالات|انتقال بازیکن|transfer|signing|fichaje", context):
                 category = "transfers"
             teams = sorted({target for key in team_ids for target in mappings.get(key, ())})
             image = None

@@ -49,3 +49,15 @@ This reports HTTP status and number of usable football articles without insertin
 * Keep `ENABLE_NEWS_PUSH` off and `NOTIFICATION_DRY_RUN=true`; news push has separate source permissions, editorial review and opt-in rules.
 
 No changes to the match wrapper, Telegram tokens, database schema or existing favorites are required to install the source configuration. A source without verified commercial metadata permission remains disabled regardless of the `enabled` field.
+
+## Optional non-commercial, headline-and-link-only feed
+
+While publisher commercial rights are unconfirmed, an operator can explicitly opt into a restricted, non-commercial headline-and-link-only preview for **Varzesh3 and Sky Sports**. This is **not** a commercial-content license, and you must check each publisher's current rules for your actual use. The BBC feed stays excluded unless documented authorization exists. The preview forbids article summaries, publisher images and Telegram pushes.
+
+* Add `"enabled": true, "link_only_noncommercial": true` under each reviewed Varzesh3 or Sky Sports JSON source entry.
+* Set `NEWS_NONCOMMERCIAL_LINKS=1` in backend environment after checking that the app really operates noncommercially. Set `MATCHPULSE_COMMERCIAL_MODE=1` if ads/monetization are introduced: this immediately disables any unlicensed link-only source.
+* Run `news_probe`, then one manual ingestion from the production backend directory with the correct existing database. A failed or unusable source will report an error rather than invent articles.
+* No full articles, summaries, images, or Telegram notifications may be ingested in link-only mode.
+* Existing explicit commercial metadata approvals remain separate and are not synthesized from this flag.
+
+If publisher terms do not permit headline syndication, leave that source disabled. Do not use an arbitrary third-party RSS mirror to evade provider restrictions.
