@@ -4,7 +4,9 @@ Keep local and VPS configuration identical. Never put test fixtures or credentia
 in NEWS_SOURCES. Approval must cover commercial metadata redistribution, even
 while MatchPulse itself is free. No publisher is enabled by default.
 """
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
+import os
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -132,17 +134,78 @@ def fold(text):
 # Candidates only. Revalidate each endpoint, host list and permissions before enabling.
 NEWS_SOURCES = (
     NewsSource("varzesh3", "ورزش سه", "https://www.varzesh3.ir/rss/all", ("www.varzesh3.ir",),
-               ("varzesh3.ir","www.varzesh3.ir"), language="fa", category="iran", mixed_sports=True),
-    NewsSource("sky", "Sky Sports", "https://www.skysports.com/rss/11095", ("www.skysports.com",), ("www.skysports.com",)),
+               ("varzesh3.ir","www.varzesh3.ir"), language="fa", category="iran", mixed_sports=True,
+               team_domain="matchpulse-reviewed-team-aliases"),
+    NewsSource("sky", "Sky Sports", "https://www.skysports.com/rss/11095", ("www.skysports.com",), ("www.skysports.com",),
+               team_domain="matchpulse-reviewed-team-aliases"),
     NewsSource("bbc", "BBC Sport", "https://feeds.bbci.co.uk/sport/football/rss.xml", ("feeds.bbci.co.uk",),
-               ("www.bbc.com","www.bbc.co.uk")),
+               ("www.bbc.com","www.bbc.co.uk"),
+               team_domain="matchpulse-reviewed-team-aliases"),
 )
 
+
+
+# Deployment-owned grants only. Public RSS access does not establish a
+# commercial metadata license. No grant is checked into git.
+def configured_sources():
+    path = os.getenv("NEWS_APPROVALS_FILE", "").strip()
+    if not path:
+        return NEWS_SOURCES
+    approvals = Path(path).resolve()
+    if not approvals.is_file() or approvals.stat().st_size > 65536:
+        raise ValueError("Invalid news approval file")
+    with approvals.open(encoding="utf-8") as handle:
+        config = json.load(handle)
+    if not isinstance(config, dict) or set(config) != {"sources"}:
+        raise ValueError("Invalid news approval configuration")
+    settings = config["sources"]
+    if not isinstance(settings, dict):
+        raise ValueError("Invalid news source approvals")
+    candidates = {item.source_key: item for item in NEWS_SOURCES}
+    if set(settings) - set(candidates):
+        raise ValueError("Unknown news source in approvals")
+    result = []
+    for source in NEWS_SOURCES:
+        grant = settings.get(source.source_key, {})
+        if not isinstance(grant, dict):
+            raise ValueError("Invalid news grant")
+        allowed = {"enabled", "commercial_metadata_approved", "approval_reference",
+                   "reviewed_by", "approval_expires_at", "summary_approved",
+                   "image_approved", "push_reference", "mapping_review_reference",
+                   "team_mappings", "aliases"}
+        if set(grant) - allowed:
+            raise ValueError("Unsafe news grant fields")
+        override = dict(grant)
+        if "team_mappings" in override:
+            mappings = override["team_mappings"]
+            if not isinstance(mappings, list) or len(mappings) > 250:
+                raise ValueError("Invalid news team mappings")
+            override["team_mappings"] = tuple(
+                TeamMapping(str(m["publisher_id"]), tuple(
+                    (str(t[0]), str(t[1])) for t in m["targets"]))
+                for m in mappings
+            )
+        if "aliases" in override:
+            aliases = override["aliases"]
+            if not isinstance(aliases, list) or len(aliases) > 500:
+                raise ValueError("Invalid news aliases")
+            override["aliases"] = tuple((str(a[0]), str(a[1])) for a in aliases)
+        for name in ("enabled", "commercial_metadata_approved", "summary_approved", "image_approved"):
+            if name in override and not isinstance(override[name], bool):
+                raise ValueError("Invalid approval boolean")
+        for name in ("approval_reference", "reviewed_by", "approval_expires_at",
+                     "push_reference", "mapping_review_reference"):
+            if name in override and (not isinstance(override[name], str) or len(override[name]) > 500):
+                raise ValueError("Invalid approval reference")
+        configured = replace(source, **override)
+        configured.validate()
+        result.append(configured)
+    return tuple(result)
 
 def approved_sources(now=None):
     result = {}
     seen = set()
-    for source in NEWS_SOURCES:
+    for source in configured_sources():
         source.validate()
         if source.source_key in seen:
             raise ValueError("Duplicate normalized source identity")

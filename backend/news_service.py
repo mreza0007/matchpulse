@@ -17,8 +17,9 @@ def query_news(fallback, *, category=None, competition_key=None, team_id=None,
                                   team_id=team_id, favorites=favorites, limit=limit, offset=offset)
         except sqlite3.Error as error:
             raise NewsStorageError("News storage unavailable") from error
-        if items is not None:
-            return items
+        # Do not silently substitute stale static notices for a configured
+        # publisher feed that has not yet ingested its first articles.
+        return items if items is not None else []
     items = filter_news(fallback, category, competition_key, team_id)
     if favorites is not None:
         items = filter_news_for_favorites(items, favorites)
