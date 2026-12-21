@@ -10,7 +10,7 @@ class CanonicalTeamBootstrapTests(unittest.TestCase):
     def test_real_madrid_resolves_only_to_api_identity(self):
         def get(path):
             return {"teams":[
-                {"id":"mp_team_abc123","name_fa":"رئال مادرید","name_en":"Real Madrid"},
+                {"id":439,"team_id":"mp_team_abc123","name_fa":"رئال مادرید","name_en":"Real Madrid"},
                 {"id":"mp_team_abc124","name_fa":"بارسلونا","name_en":"Barcelona"},
                 {"id":"provider_8","name_fa":"جعلی","name_en":"Fake"}
             ]}

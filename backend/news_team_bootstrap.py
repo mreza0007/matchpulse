@@ -51,10 +51,13 @@ def build_alias_config(fetcher=fetch_local_json, scopes=SCOPES):
         for team in teams:
             if not isinstance(team, dict):
                 continue
-            team_id = team.get("id") or team.get("team_id")
-            if not isinstance(team_id, str) or not CANONICAL_ID.fullmatch(team_id):
+            team_id = next((candidate for candidate in
+                            (team.get("team_id"), team.get("id"),
+                             team.get("canonical_team_id"), team.get("internal_team_id"))
+                            if isinstance(candidate, str) and CANONICAL_ID.fullmatch(candidate)), None)
+            if team_id is None:
                 continue
-            for key in ("name_fa", "name_en", "team_name_fa", "team_name_en"):
+            for key in ("name_fa", "name_en", "team_name_fa", "team_name_en", "name"):
                 name = team.get(key)
                 if not isinstance(name, str):
                     continue
