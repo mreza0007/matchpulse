@@ -4,6 +4,7 @@ import { isLiveMatch } from "./matches.js";
 export function refreshDelay(state, now = Date.now()) {
   if (state.failed) return 20000;
   const games = state.groups.flatMap(g => g.matches || []);
+  if (games.some(m => m.warnings?.includes("cached_schedule_unverified"))) return 20000;
   if (games.some(isLiveMatch)) return 15000;
   if (games.some(m => {
     const delta = getKickoffTime(m) - now;

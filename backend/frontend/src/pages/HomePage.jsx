@@ -36,7 +36,7 @@ export default function HomePage({ lang, t, favoriteProps: actions }) {
       .sort((a,b)=>Number(b.matches.some(favorite))-Number(a.matches.some(favorite)));
     if (!groups.length && !result.failed && filter!=="all") return null;
     return <section className="mp-day"><h2>{label}</h2>
-      <DayStatus result={result} lang={lang} t={t} empty={fa?"در رقابت‌های تحت پوشش این روز بازی نداریم.":"No fixtures in covered competitions for this day."}>
+      <DayStatus result={result} lang={lang} t={t} empty={fa?"برای این روز مسابقه‌ای ثبت نشده است.":"No matches listed for this day."}>
         {groups.map(group=><CompetitionMatchGroup group={group} lang={lang} openLeague={actions.openLeague} key={group.competition.key}>
           {(group.matches || []).map((match) => renderMatch(match))}
         </CompetitionMatchGroup>)}

@@ -8,6 +8,7 @@ test("polling has distinct live, close, ordinary, tomorrow and outage budgets",(
   const state={date:"2026-09-07",groups:[{matches:[]}]};
   const match={status:"upcoming",kickoff_utc:"2026-09-07T12:19:00Z"};
   assert.equal(refreshDelay(state,now),120000);
+  assert.equal(refreshDelay({...state,groups:[{matches:[{warnings:["cached_schedule_unverified"]}]}]},now),20000);
   assert.equal(refreshDelay({...state,date:"2026-09-08"},now),300000);
   state.groups[0].matches.push(match);
   assert.equal(refreshDelay(state,now),30000);

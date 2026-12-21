@@ -92,14 +92,17 @@ export function DayStatus({ result, lang, t, empty, children }) {
   const cached = result.groups.some(group => group.matches.some(
     match => match.warnings?.includes("cached_schedule_unverified")
   ));
-  if (!failed && (result.groups.length || (result.loading && !result.hasPayload))) return children;
-  const message = cached ? (fa ? "برنامه ذخیره‌شده؛ دریافت وضعیت زنده و نتایج فعلاً ممکن نیست." :
-    "Cached schedule; live status and results are currently unavailable.") :
-    failed ? (result.groups.length ? t.homePartialWarning : t.liveLoadError) : empty;
-  return <><div className="mp-message" role="status">
-    <strong>{message}</strong>
-    {failed && result.updated != null && <small>{fa?"آخرین دریافت موفق ":"Last successful update "}
-      {new Date(result.updated).toLocaleTimeString(fa?"fa":"en",{timeZone:"Asia/Tehran",hour:"2-digit",minute:"2-digit"})}</small>}
+  if (result.groups.length) {
+    return <>
+      {(failed || cached) && <small role="status">{cached
+        ? (fa ? "فقط برنامهٔ بازی‌ها در دسترس است." : "Schedule only. Live updates unavailable.")
+        : (fa ? "آخرین اطلاعات دریافتی" : "Last available update")}</small>}
+      {children}
+    </>;
+  }
+  if (result.loading && !result.hasPayload) return children;
+  return <div className="mp-message" role="status">
+    <strong>{failed ? t.liveLoadError : empty}</strong>
     {failed && <button type="button" disabled={result.loading} onClick={result.retry}><UiIcon name="refresh"/>{t.retry}</button>}
-  </div>{children}</>;
+  </div>;
 }

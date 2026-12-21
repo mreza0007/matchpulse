@@ -25,7 +25,7 @@ export default function LivePage({ lang, t, favoriteProps }) {
   const competitions = useCompetitionMetadata();
   const dates = useTehranCalendarDates();
   const [selectedDay, setSelectedDay] = useState("today");
-  const [liveOnly, setLiveOnly] = useState(true);
+  const [liveOnly, setLiveOnly] = useState(false);
   const daily = useDailyMatches(dates[selectedDay]);
   const filtered = liveOnly && selectedDay === "today";
   const groups = useMemo(() => filtered ? daily.groups.map(group => ({

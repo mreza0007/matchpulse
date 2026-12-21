@@ -73,7 +73,7 @@ function MatchCard({
   const matchScore =
     ["upcoming", "pending_result", "postponed"].includes(matchStatus.key)
       ? ""
-      : matchScoreValue || (matchStatus.key === "live" ? "0 - 0" : "");
+      : matchScoreValue || "";
   const homeName = getLocalizedTeamName(match, "home", lang);
   const awayName = getLocalizedTeamName(match, "away", lang);
   const shouldShowScoreFallback = !matchScore && ["finished", "pending_result"].includes(matchStatus.key);
@@ -93,7 +93,7 @@ function MatchCard({
       : false;
 
     return (
-      <strong className="team-name">
+      <strong className="team-name" dir={lang === "fa" ? "rtl" : "ltr"}>
         <TeamFlag
           flagEmoji={flag}
           logoUrl={logo || team?.logo || team?.logo_url || ""}
@@ -154,7 +154,7 @@ function MatchCard({
       </div>
 
       <div className="match-score-block">
-        <div className="teams">
+        <div className="teams" dir="ltr">
           {renderTeamName(homeName, match.home_flag, match.home_en, homeTeam, homeLogo, "home")}
           <span
             className={
