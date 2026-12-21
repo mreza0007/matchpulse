@@ -92,7 +92,7 @@ class NewsSource:
         if self.enabled and self.link_only_noncommercial:
             return (self.source_key in {"varzesh3", "sky"}
                     and os.getenv("NEWS_NONCOMMERCIAL_LINKS", "") == "1"
-                    and os.getenv("MATCHPULSE_COMMERCIAL_MODE", "") != "1"
+                    and os.getenv("MATCHPULSE_COMMERCIAL_MODE", "").strip().lower() in {"0", "false", "no", "off"}
                     and not self.summary_approved and not self.image_approved
                     and not self.push_reference)
         if not (self.enabled and self.commercial_metadata_approved and self.approval_reference.strip()
